@@ -369,8 +369,9 @@ function autocomplete(input, key) {
       const my = ++seq;
       const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
       if (my !== seq) return;
-      const items = [...sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'})),
-        ...(ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}))].slice(0, 7);
+      const S = sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'}));
+      const G = (ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}));
+      const items = (/\d/.test(q) ? [...G, ...S] : [...S, ...G]).slice(0, 7);
       box._items = items;
       box.innerHTML = items.map((it, i) => `<button type="button" role="option" data-i="${i}"><span>${esc(it.name)}</span><small>${it.kind}</small></button>`).join('');
       box.hidden = !items.length;
