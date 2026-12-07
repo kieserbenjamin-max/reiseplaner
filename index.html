@@ -37,6 +37,7 @@ header p{margin:6px 0 0;color:#cfe9df;max-width:70ch}
 .res{grid-area:res;padding:0 max(2vw,16px) 32px}
 .mapwrap{grid-area:map;position:sticky;top:0;height:100vh;border-left:1px solid var(--line)}
 #map{position:absolute;inset:0}
+#map .leaflet-tile-pane{filter:saturate(.45) brightness(1.06) contrast(.92)}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"form" "map" "res"}.mapwrap{position:relative;height:55vh;border:0;border-block:1px solid var(--line)}.res{padding-top:16px}}
 .f{display:grid;gap:6px;margin-bottom:12px}
 .f label,.lab{font-size:13px;font-weight:600;color:var(--mut)}
@@ -138,6 +139,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 #status{font-size:14px;color:var(--mut);min-height:22px;margin:4px 0 10px}
 #status.err{color:var(--warn);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden}
+.back{width:100%;min-height:44px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;text-align:left;padding:0 14px}
 .card.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
 .sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:13px 15px;cursor:pointer;width:100%;text-align:left;border:0;background:none}
 .tm{font-family:"Inter Tight",sans-serif;font-size:22px;font-weight:700;white-space:nowrap}
@@ -186,17 +188,18 @@ const MODES = {
   ebike45:{n:'E-Bike 45', c:'#7c3aed', prof:'bike'},
   trotti:{n:'Trotti',  c:'#d97706', prof:'bike'},
   auto:  {n:'Auto (P+R)', c:'#2563eb', prof:'car'},
+  autod: {n:'Auto', c:'#1e3a8a', prof:'car'},
   taxi:  {n:'Taxi',    c:'#a16207', prof:'car'},
   oev:   {n:'ÖV',      c:'#dc2626'}
 };
 const KEYS = Object.keys(MODES);
 const IND = KEYS.filter(k => k !== 'oev');
-const BUFL = {velo:'abschliessen', ebike25:'abschliessen', ebike45:'abschliessen', trotti:'zusammenklappen', auto:'parkieren & zum Perron', taxi:'Wartezeit', fuss:''};
+const BUFL = {velo:'abschliessen', ebike25:'abschliessen', ebike45:'abschliessen', trotti:'zusammenklappen', auto:'parkieren & zum Perron', autod:'parkieren', taxi:'Wartezeit', fuss:''};
 
 const DEF = {
-  on:{fuss:true, velo:true, ebike25:false, ebike45:false, trotti:false, auto:false, taxi:false, oev:true},
+  on:{fuss:true, velo:true, ebike25:false, ebike45:false, trotti:false, auto:false, autod:false, taxi:false, oev:true},
   carry:true,
-  cfg:{fuss:{v:4.8,max:25,buf:0}, velo:{v:18,max:40,buf:3}, ebike25:{v:22,max:40,buf:3}, ebike45:{v:32,max:40,buf:3}, trotti:{v:14,max:30,buf:1}, auto:{v:0,max:30,buf:5}, taxi:{v:0,max:30,buf:5}},
+  cfg:{fuss:{v:4.8,max:25,buf:0}, velo:{v:18,max:40,buf:3}, ebike25:{v:22,max:40,buf:3}, ebike45:{v:32,max:40,buf:3}, trotti:{v:14,max:30,buf:1}, auto:{v:0,max:30,buf:5}, autod:{v:0,max:240,buf:5}, taxi:{v:0,max:30,buf:5}},
   from:'', to:'', tab:'auto',
   mid:[], legs:['velo'],
   depots:[]
@@ -216,7 +219,7 @@ $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(
 $('#modes').innerHTML = KEYS.map(k => `<label class="chip" style="--c:${MODES[k].c}"><input type="checkbox" data-m="${k}" ${st.on[k]?'checked':''} ${k==='fuss'?'disabled':''}><span>${MODES[k].n}</span></label>`).join('');
 $('#modes').addEventListener('change', e => { const k = e.target.dataset.m; if (k) { st.on[k] = e.target.checked; save(); } });
 $('#carry').addEventListener('change', e => { st.carry = e.target.checked; save(); });
-const DEPM = ['velo','ebike25','ebike45','trotti','auto'];
+const DEPM = ['velo','ebike25','ebike45','trotti','autod'];
 function renderDepots() {
   $('#depots').innerHTML = st.depots.map((d, i) => `<div class="dep"><input type="text" data-dp="${i}" value="${esc(d.place)}" placeholder="z.B. Lupfig (Bahnhof)" aria-label="Ort des Gefährts"><select data-dm="${i}" aria-label="Gefährt">${DEPM.map(k => `<option value="${k}" ${d.mode===k?'selected':''}>${MODES[k].n.replace(' (P+R)','')}</option>`).join('')}</select><button type="button" class="ic" data-dd="${i}" aria-label="Entfernen">×</button></div>`).join('');
 }
@@ -572,10 +575,11 @@ async function autoPlan(A, B, t0) {
   const dr = {};
   await Promise.all([...new Set(on.map(k => MODES[k].prof))].map(async p => { dr[p] = await route(p, A, B); }));
   note = '';
+  const first = on.filter(k => k !== 'autod'); // Zubringer zum ÖV
   for (const k of on) {
-    if (k === 'auto') continue; // Auto nur bis P+R
+    if (k === 'auto') continue; // Auto (P+R) nur bis zum Bahnhof
     const r = dr[MODES[k].prof], m = mins(k, r), t = tot(m);
-    if (t > 150) continue;
+    if (t > 150 && k !== 'autod') continue;
     out.push({legs:[{mode:k, from:A, to:B, dep:t0, arr:t0 + t*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}], dep:t0, arr:t0 + t*60});
   }
   if (st.on.oev) {
@@ -595,12 +599,15 @@ async function autoPlan(A, B, t0) {
         (e.dep = e.dep || []).push(d.mode);
       } catch(err) { status(`Abgestelltes Gefährt: ${err.message}`); }
     }
-    let prFail = false;
     if (st.on.auto) {
-      status('Suche P+R-Parkplätze…'); prog(.25);
-      const pr = await prStations(A, B);
-      if (!pr) { prFail = true; note = ' P+R-Daten waren nicht erreichbar – Auto führt deshalb zu Bahnhöfen ohne P+R-Prüfung.'; }
-      else for (const x of pr) { const e = starts.find(y => y.id === x.id); if (e) e.pr = x.pr; else starts.push(x); }
+      status('Suche Bahnhöfe für Park+Ride…'); prog(.25);
+      // Bahnhöfe entlang der Strecke, damit auch grössere Bahnhöfe mit schnellen Zügen in Frage kommen
+      const ap = [5000, 10000, 15000].filter(m => m < D - 3000).map(m => along(A, B, m));
+      const extra = dedupe((await Promise.all(ap.map(p => nearStations(p).catch(() => [])))).flat()).filter(x => x.train);
+      const det = x => hav(A, x) + hav(x, B) - D;
+      for (const x of extra.sort((a, b) => det(a) - det(b)).slice(0, 4)) if (!starts.some(y => y.id === x.id)) starts.push(x);
+      const pr = await Promise.race([prStations(A, B), new Promise(res => setTimeout(() => res(null), 8000))]).catch(() => null);
+      if (pr) for (const x of pr) { const e = starts.find(y => y.id === x.id); if (e) e.pr = x.pr; else if (x.train) starts.push(x); }
     }
     if (!starts.length || !ends.length) throw new Error('Keine Haltestellen in der Nähe gefunden.');
     status('Berechne Zubringer- und Weiterfahrtszeiten…'); prog(.3);
@@ -622,7 +629,7 @@ async function autoPlan(A, B, t0) {
         });
       }
     };
-    legRoutes(on, starts, A, false, acc);
+    legRoutes(first, starts, A, false, acc);
     legRoutes(lastAll, ends, B, true, egr);
     await pool(rjobs, 6);
     if (st.on.taxi) { const ta = await table('car', A, starts); acc.taxi = ta.map(r => ({...mins('taxi', r), dist:r.dist, est:r.est})); }
@@ -630,16 +637,16 @@ async function autoPlan(A, B, t0) {
       const ta = await table('car', A, starts.map(x => x.pr || x));
       acc.auto = ta.map((r, i) => {
         const x = starts[i];
-        if (!x.pr && !(prFail && x.train)) return NONE;
+        if (!x.train) return NONE; // Auto (P+R) immer bis zu einem Bahnhof
         const m = mins('auto', r);
         return {...m, buf:m.buf + (x.pr ? x.pr.walk : 0), dist:r.dist, est:r.est};
       });
     }
-    if (lastAll.includes('auto')) { const te = await table('car', B, ends, true); egr.auto = te.map(r => ({...mins('auto', r), dist:r.dist, est:r.est})); }
-    if (lastAll.includes('taxi')) { const te = await table('car', B, ends, true); egr.taxi = te.map(r => ({...mins('taxi', r), dist:r.dist, est:r.est})); }
+    const carLast = lastAll.filter(k => MODES[k].prof === 'car');
+    if (carLast.length) { const te = await table('car', B, ends, true); carLast.forEach(k => egr[k] = te.map(r => ({...mins(k, r), dist:r.dist, est:r.est}))); }
     const jobs = []; let done = 0;
     starts.forEach((s, i) => {
-      const ok = on.filter(k => tot(acc[k][i]) <= st.cfg[k].max);
+      const ok = first.filter(k => acc[k] && tot(acc[k][i]) <= st.cfg[k].max);
       if (!ok.length) return;
       const ready = Math.min(...ok.map(k => tot(acc[k][i])));
       ends.forEach((e, j) => {
@@ -717,7 +724,7 @@ async function manualPlan(pts, modes, t0) {
 /* ---------- Anzeige ---------- */
 let plans = [], cur = -1;
 const pill = (k, txt, lt) => `<span class="pill${lt ? ' lt' : ''}" style="--c:${MODES[k].c}">${esc(txt || MODES[k].n)}</span>`;
-const gmode = {fuss:'walking', velo:'bicycling', ebike25:'bicycling', ebike45:'bicycling', trotti:'bicycling', auto:'driving', taxi:'driving'};
+const gmode = {fuss:'walking', velo:'bicycling', ebike25:'bicycling', ebike45:'bicycling', trotti:'bicycling', auto:'driving', autod:'driving', taxi:'driving'};
 const gm = (l) => `https://www.google.com/maps/dir/?api=1&origin=${l.from.lat},${l.from.lon}&destination=${l.to.lat},${l.to.lon}&travelmode=${gmode[l.mode]}`;
 const sch = (f, t, ts) => { const d = new Date(ts*1000); return `https://fahrplan.search.ch/?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&date=${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}&time=${fmt(ts)}`; };
 
@@ -751,9 +758,12 @@ function detHtml(p, i, auto) {
   if (auto) r.push(`<div class="acts"><button type="button" data-take="${i}">Als Etappen übernehmen und anpassen</button></div>`);
   return r.join('');
 }
+let focus = false;
 function render(auto) {
   if (!plans.length) { $('#out').innerHTML = '<div class="empty">Keine passende Kombination gefunden. Mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.</div>'; return; }
-  $('#out').innerHTML = plans.map((p, i) => {
+  const back = focus && plans.length > 1 ? `<button type="button" class="back" data-back="1">← Alle ${plans.length} Varianten</button>` : '';
+  $('#out').innerHTML = back + plans.map((p, i) => {
+    if (focus && i !== cur) return '';
     const d = Math.round((p.arr - p.dep) / 60), ch = Math.max(0, p.segs - 1);
     return `<article class="card${i === cur ? ' on' : ''}"><button type="button" class="sum" data-i="${i}" aria-expanded="${i === cur}">
       <span class="tm">${fmt(p.dep)} – ${fmt(p.arr)}</span><span class="du">${d >= 60 ? `${Math.floor(d/60)} h ${d%60}` : d} min<small>${ch} Wechsel</small></span>
@@ -770,22 +780,32 @@ $('#out').addEventListener('click', e => {
     status('Übernommen – jetzt Wechselpunkte oder Gefährte anpassen und neu berechnen.');
     return;
   }
-  if (s) { const i = +s.dataset.i; cur = cur === i ? -1 : i; render(st.tab === 'auto' || lastAuto); if (cur >= 0) show(plans[cur]); }
+  if (e.target.closest('[data-back]')) { focus = false; render(lastAuto); return; }
+  if (s) {
+    const i = +s.dataset.i;
+    if (focus && cur === i) { focus = false; render(lastAuto); return; }
+    cur = i; focus = true; render(lastAuto); show(plans[cur]);
+    $('#out').scrollIntoView({behavior:'smooth', block:'start'});
+  }
 });
 let lastAuto = true;
 
 async function show(p) {
   await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { const r = await route(MODES[l.mode].prof, l.from, l.to); l.geo = r.geo; }));
   layer.clearLayers(); const all = [];
-  const mk = (pt, c, txt) => { L.circleMarker([pt.lat, pt.lon], {radius:7, color:'#fff', weight:2, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(layer); };
+  const mk = (pt, c, txt) => { L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(layer); };
+  const line = (g, c, w, dash, tip) => {
+    L.polyline(g, {color:'#fff', weight:w + 6, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(layer);
+    L.polyline(g, {color:c, weight:w, opacity:1, lineCap:'round', lineJoin:'round', dashArray:dash}).bindTooltip(tip, {sticky:true}).addTo(layer);
+  };
   for (const l of p.legs) {
     if (l.mode === 'oev') {
       for (const s of l.conn.secs) {
         if (s.geo.length < 2) continue;
-        L.polyline(s.geo, s.type === 'oev' ? {color:MODES.oev.c, weight:5, dashArray:'10 7'} : {color:MODES.fuss.c, weight:3, dashArray:'2 6'}).bindTooltip(s.type === 'oev' ? `${s.label} ${s.from} → ${s.to}` : 'Umsteigeweg').addTo(layer);
+        line(s.geo, s.type === 'oev' ? MODES.oev.c : MODES.fuss.c, s.type === 'oev' ? 7 : 5, s.type === 'oev' ? null : '1 9', s.type === 'oev' ? `${s.label} ${s.from} → ${s.to}` : 'Umsteigeweg');
         all.push(...s.geo);
       }
-    } else if (l.geo) { L.polyline(l.geo, {color:MODES[l.mode].c, weight:6, opacity:.9}).bindTooltip(`${MODES[l.mode].n}: ${tot(l)} min`).addTo(layer); all.push(...l.geo); }
+    } else if (l.geo) { line(l.geo, MODES[l.mode].c, 7, l.mode === 'fuss' ? '1 10' : null, `${MODES[l.mode].n}: ${tot(l)} min`); all.push(...l.geo); }
     mk(l.from, MODES[l.mode].c, `${l.from.name} – ${fmt(l.dep)} ab mit ${MODES[l.mode].n}`);
   }
   const z = p.legs[p.legs.length-1].to; mk(z, '#111', `Ziel ${z.name} – an ${fmt(p.arr)}`);
@@ -818,7 +838,7 @@ $('#frm').addEventListener('submit', async e => {
     }
     plans.forEach(p => p.dest = B.name);
     prog(1); status('Zeichne Karte…');
-    cur = plans.length ? 0 : -1; render(lastAuto); if (cur === 0) await show(plans[0]);
+    focus = false; cur = plans.length ? 0 : -1; render(lastAuto); if (cur === 0) await show(plans[0]);
     setBusy(false);
     status(lastAuto ? (plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` + note : note.trim()) : 'Deine Etappen-Route:');
   } catch(err) {
