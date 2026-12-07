@@ -426,13 +426,27 @@ async function elevation(geo, dist) {
     return {segs, up:Math.round(up), down:Math.round(down)};
   } catch(e) { return null; }
 }
+/* Routing-Server: Auto zuerst über den schnellen OSRM-Server, sonst FOSSGIS; bei Fehler kurz warten und nochmals */
+const RSRV = {car:['https://router.project-osrm.org/', RT('car')], bike:[RT('bike')], foot:[RT('foot')]};
+async function RJ(prof, path) {
+  let last;
+  for (const base of RSRV[prof]) for (let t = 0; t < 2; t++) {
+    try {
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
+      const res = await fetch(base + path, {signal:ctl.signal}).finally(() => clearTimeout(to));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json(); if (d.code && d.code !== 'Ok') throw new Error(d.code); return d;
+    } catch(e) { last = e; await new Promise(z => setTimeout(z, 800 + t * 1200)); }
+  }
+  throw last;
+}
 const rcache = new Map();
 async function route(prof, a, b) {
   const key = [prof, a.lat, a.lon, b.lat, b.lon].map(v => typeof v === 'number' ? v.toFixed(5) : v).join();
   if (rcache.has(key)) return rcache.get(key);
   let r;
   try {
-    const d = await J(RT(prof) + `route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`);
+    const d = await RJ(prof, `route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=full&geometries=geojson`);
     const x = d.routes[0];
     r = {dist:x.distance, dur:x.duration, geo:x.geometry.coordinates.map(c => [c[1], c[0]])};
   } catch(e) {
@@ -448,7 +462,7 @@ async function table(prof, one, many, rev) {
   const idx = many.map((_, i) => i + 1).join(';');
   const q = rev ? `sources=${idx}&destinations=0` : `sources=0&destinations=${idx}`;
   try {
-    const d = await J(RT(prof) + `table/v1/driving/${c}?${q}&annotations=duration,distance`);
+    const d = await RJ(prof, `table/v1/driving/${c}?${q}&annotations=duration,distance`);
     return many.map((_, i) => {
       const dist = rev ? d.distances[i][0] : d.distances[0][i], dur = rev ? d.durations[i][0] : d.durations[0][i];
       if (dist == null) throw new Error('kein Weg'); return {dist, dur};
@@ -631,7 +645,7 @@ async function autoPlan(A, B, t0) {
     };
     legRoutes(first, starts, A, false, acc);
     legRoutes(lastAll, ends, B, true, egr);
-    await pool(rjobs, 6);
+    await pool(rjobs, 3);
     if (st.on.taxi) { const ta = await table('car', A, starts); acc.taxi = ta.map(r => ({...mins('taxi', r), dist:r.dist, est:r.est})); }
     if (st.on.auto) {
       const ta = await table('car', A, starts.map(x => x.pr || x));
@@ -790,8 +804,11 @@ $('#out').addEventListener('click', e => {
 });
 let lastAuto = true;
 
+let showSeq = 0;
 async function show(p) {
+  const my = ++showSeq;
   await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { const r = await route(MODES[l.mode].prof, l.from, l.to); l.geo = r.geo; }));
+  if (my !== showSeq) return; // inzwischen andere Variante gewählt
   layer.clearLayers(); const all = [];
   const mk = (pt, c, txt) => { L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(layer); };
   const line = (g, c, w, dash, tip) => {
