@@ -345,7 +345,9 @@ async function geocode(q) {
   if (exact) r = exact;
   else if (ga && ga.items.length) {
     const plz = (q.match(/\b\d{4}\b/) || [])[0];
-    const it = (plz && ga.items.find(i => i.detail.includes(plz))) || ga.items[0];
+    const words = q.toLowerCase().split(/[\s,]+/).filter(w => w.length > 2).map(norm);
+    const score = i => words.filter(w => norm(i.detail + ' ' + i.name).includes(w)).length + (plz && i.detail.includes(plz) ? 2 : 0) + (i.origin === 'address' ? .5 : 0);
+    const it = [...ga.items].sort((a, b) => score(b) - score(a))[0];
     r = {name:it.name, lat:it.lat, lon:it.lon, fuzzy:ga.fuzzy || (plz && !it.detail.includes(plz))};
   }
   else if (sts[0]) r = sts[0];
@@ -475,7 +477,7 @@ function mins(k, r) {
   return {move:Math.max(1, Math.round(t)), buf:c.buf};
 }
 const info = (k, r) => ({...mins(k, r), dist:r.dist, est:r.est, geo:r.geo, up:r.up, down:r.down});
-const NONE = {move:Infinity, buf:0, dist:0};
+const NONE = {move:Infinity, buf:0, dist:Infinity};
 const tot = m => m.move + m.buf;
 
 function parseConn(c) {
@@ -525,12 +527,16 @@ let PRL = null;
 async function loadPR() {
   if (PRL) return PRL;
   try { const d = await J('pr.json'); if (Array.isArray(d) && d.length) return PRL = d; } catch(e) {}
+  try { const c = JSON.parse(localStorage.getItem('kombiplaner-pr') || 'null'); if (c && Date.now() - c.t < 7 * 864e5 && c.d.length) return PRL = c.d; } catch(e) {}
   try {
-    const d = await J(PR_BIG);
+    status('Lade P+R-Liste der SBB (einmalig, dauert etwas)…');
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 90000);
+    const d = await fetch(PR_BIG, {signal:ctl.signal}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).finally(() => clearTimeout(to));
     PRL = (d.features || []).filter(f => f.properties?.parkingFacilityType === 'PARK_AND_RAIL').map(f => {
       const g = (f.geometry?.geometries || [f.geometry]).find(x => x && x.type === 'Point');
-      return g ? [f.properties.displayName || 'P+Rail', g.coordinates[1], g.coordinates[0]] : null;
+      return g ? [f.properties.displayName || 'P+Rail', +g.coordinates[1].toFixed(5), +g.coordinates[0].toFixed(5)] : null;
     }).filter(Boolean);
+    try { localStorage.setItem('kombiplaner-pr', JSON.stringify({t:Date.now(), d:PRL})); } catch(e) {}
     return PRL;
   } catch(e) { return null; }
 }
@@ -624,7 +630,7 @@ async function autoPlan(A, B, t0) {
       const ta = await table('car', A, starts.map(x => x.pr || x));
       acc.auto = ta.map((r, i) => {
         const x = starts[i];
-        if (!x.pr && !(prFail && x.train)) return {move:Infinity, buf:0, dist:0};
+        if (!x.pr && !(prFail && x.train)) return NONE;
         const m = mins('auto', r);
         return {...m, buf:m.buf + (x.pr ? x.pr.walk : 0), dist:r.dist, est:r.est};
       });
@@ -647,7 +653,7 @@ async function autoPlan(A, B, t0) {
               for (const b of lastAll) {
                 if (!lastOk(a, b, ends[j])) continue;
                 const eg = egr[b][j], em = tot(eg);
-                if (em > st.cfg[b].max && !(b === 'fuss' && eg.dist < 300)) continue;
+                if (!isFinite(em) || (em > st.cfg[b].max && !(b === 'fuss' && eg.dist < 300))) continue;
                 const legs = [];
                 const tA = a === 'auto' && s.pr ? {name:`P+R ${s.name}`, lat:s.pr.lat, lon:s.pr.lon} : s;
                 if (acc[a][i].dist > 60) legs.push({mode:a, from:A, to:tA, dep:c.dep - am*60, arr:c.dep, ...acc[a][i]});
