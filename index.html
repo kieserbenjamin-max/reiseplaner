@@ -40,7 +40,17 @@ header p{margin:6px 0 0;color:#cfe9df;max-width:70ch}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"form" "map" "res"}.mapwrap{position:relative;height:55vh;border:0;border-block:1px solid var(--line)}.res{padding-top:16px}}
 .f{display:grid;gap:6px;margin-bottom:12px}
 .f label,.lab{font-size:13px;font-weight:600;color:var(--mut)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:start}
+.row>.ic{margin-top:26px}
+.form{position:relative;z-index:1200}
+.ac{position:relative}
+.rs{font-size:13px;color:var(--mut);min-height:0}
+.rs.warn{color:var(--warn);font-weight:600}
+.sug{position:absolute;left:0;right:0;top:66px;z-index:1300;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);overflow:hidden}
+.sug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:15px}
+.sug button:last-child{border-bottom:0}
+.sug button:hover,.sug button:focus-visible{background:var(--bg)}
+.sug small{color:var(--mut);font-size:12px;white-space:nowrap}
 input[type=text],input[type=datetime-local],input[type=number],select{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:16px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #2bb38f;outline-offset:1px}
 .ic{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;font-size:18px}
@@ -95,11 +105,11 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 <main class="app">
 <form class="form" id="frm" autocomplete="off" novalidate>
   <div class="row f">
-    <div class="f" style="margin:0"><label for="from">Von</label><input type="text" id="from" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"></div>
+    <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
     <span></span>
   </div>
   <div class="row f">
-    <div class="f" style="margin:0"><label for="to">Nach</label><input type="text" id="to" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"></div>
+    <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
   </div>
   <div class="f"><label for="when">Abfahrt</label><input type="datetime-local" id="when"></div>
@@ -155,7 +165,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
   <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel oder Wechselpunkt zu setzen.</div></div>
-  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Parkplätze: OpenStreetMap (Overpass) · Karte © swisstopo / © OpenStreetMap, CARTO. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
+  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap, CARTO. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
@@ -309,23 +319,74 @@ const TR = 'https://transport.opendata.ch/v1/';
 const RT = p => `https://routing.openstreetmap.de/routed-${p}/`;
 const gcache = new Map();
 
+const GA = 'https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&sr=4326&limit=6&searchText=';
+const strip = x => String(x || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+async function gaSearch(q) {
+  const d = await J(GA + encodeURIComponent(q));
+  return {fuzzy:d.fuzzy === 'true', items:(d.results || []).filter(x => x.attrs && x.attrs.lat != null)
+    .map(x => ({name:strip(x.attrs.label), lat:x.attrs.lat, lon:x.attrs.lon, origin:x.attrs.origin, detail:x.attrs.detail || ''}))};
+}
+async function stSearch(q) {
+  const d = await J(TR + 'locations?type=station&query=' + encodeURIComponent(q));
+  return (d.stations || []).filter(x => x.id && /^\d+$/.test(x.id) && x.coordinate && x.coordinate.x != null)
+    .map(x => ({name:x.name, id:x.id, ...co(x.coordinate)}));
+}
+const picks = st.picks || (st.picks = {});
 async function geocode(q) {
   q = q.trim(); if (!q) throw new Error('Ein Orts-Feld ist leer.');
   const m = q.match(/^(-?\d{1,2}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)$/);
   if (m) return {name:q, lat:+m[1], lon:+m[2]};
+  if (picks[q]) return picks[q];
   if (gcache.has(q)) return gcache.get(q);
+  const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
   let r = null;
-  try {
-    const d = await J(TR + 'locations?type=all&query=' + encodeURIComponent(q));
-    const s = (d.stations || []).find(x => x.coordinate && x.coordinate.x != null);
-    if (s) r = {name:s.name, ...co(s.coordinate), id:(s.id && /^\d+$/.test(s.id)) ? s.id : null};
-  } catch(e) {}
-  if (!r) {
+  const exact = sts.find(x => norm(x.name) === norm(q));
+  if (exact) r = exact;
+  else if (ga && ga.items.length) {
+    const plz = (q.match(/\b\d{4}\b/) || [])[0];
+    const it = (plz && ga.items.find(i => i.detail.includes(plz))) || ga.items[0];
+    r = {name:it.name, lat:it.lat, lon:it.lon, fuzzy:ga.fuzzy || (plz && !it.detail.includes(plz))};
+  }
+  else if (sts[0]) r = sts[0];
+  else {
     const d = await J('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ch,li&q=' + encodeURIComponent(q));
-    if (d[0]) r = {name:q, lat:+d[0].lat, lon:+d[0].lon};
+    if (d[0]) r = {name:q, lat:+d[0].lat, lon:+d[0].lon, fuzzy:true};
   }
   if (!r) throw new Error(`«${q}» wurde nicht gefunden.`);
   gcache.set(q, r); return r;
+}
+/* Vorschläge beim Tippen */
+function autocomplete(input, key) {
+  const box = document.createElement('div'); box.className = 'sug'; box.hidden = true; box.setAttribute('role', 'listbox');
+  input.parentElement.append(box);
+  let tm, seq = 0;
+  input.addEventListener('input', () => {
+    clearTimeout(tm); $(`#${key}-r`).textContent = '';
+    const q = input.value.trim();
+    if (q.length < 3 || /^-?\d{1,2}\.\d+/.test(q)) { box.hidden = true; return; }
+    tm = setTimeout(async () => {
+      const my = ++seq;
+      const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
+      if (my !== seq) return;
+      const items = [...sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'})),
+        ...(ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}))].slice(0, 7);
+      box._items = items;
+      box.innerHTML = items.map((it, i) => `<button type="button" role="option" data-i="${i}"><span>${esc(it.name)}</span><small>${it.kind}</small></button>`).join('');
+      box.hidden = !items.length;
+    }, 250);
+  });
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    const it = box._items[+b.dataset.i];
+    input.value = it.name; st[key] = it.name;
+    picks[it.name] = {name:it.name, lat:it.lat, lon:it.lon, id:it.id || null};
+    const ks = Object.keys(picks); if (ks.length > 40) delete picks[ks[0]];
+    $(`#${key}-r`).textContent = ''; box.hidden = true; save(); renderManual();
+  });
+  input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
 }
 async function nearStations(p) {
   const d = await J(TR + `locations?type=station&x=${p.lat}&y=${p.lon}`);
@@ -457,18 +518,25 @@ function lastOk(a, b, end) {
 const legSegs = p => p.legs.reduce((n, l) => n + (l.mode === 'oev' ? l.conn.secs.filter(s => s.type === 'oev').length : 1), 0);
 
 /* ---------- P+R (OpenStreetMap) ---------- */
-const OVP = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+/* P+Rail-Anlagen der SBB (pr.json wird wöchentlich von GitHub Actions aus opentransportdata.swiss erzeugt) */
+const PR_BIG = 'https://data.opentransportdata.swiss/dataset/379e6847-47c0-4dcc-8d8a-f7a6a8bd809a/resource/403670b7-54ce-4ba7-b8f4-d00f48a76282/download/bike-and-car-parking.json';
+let PRL = null;
+async function loadPR() {
+  if (PRL) return PRL;
+  try { const d = await J('pr.json'); if (Array.isArray(d) && d.length) return PRL = d; } catch(e) {}
+  try {
+    const d = await J(PR_BIG);
+    PRL = (d.features || []).filter(f => f.properties?.parkingFacilityType === 'PARK_AND_RAIL').map(f => {
+      const g = (f.geometry?.geometries || [f.geometry]).find(x => x && x.type === 'Point');
+      return g ? [f.properties.displayName || 'P+Rail', g.coordinates[1], g.coordinates[0]] : null;
+    }).filter(Boolean);
+    return PRL;
+  } catch(e) { return null; }
+}
 async function parkRides(A, B) {
-  const R = Math.round(Math.min(30000, Math.max(10000, hav(A, B))));
-  const ar = `(around:${R},${A.lat},${A.lon})`;
-  const q = `[out:json][timeout:20];(nwr["amenity"="parking"]["park_ride"]["park_ride"!="no"]${ar};nwr["amenity"="parking"]["name"~"P\\+R|P\\+Rail|Park.?.?Rail",i]${ar};);out center tags;`;
-  for (const u of OVP) {
-    try {
-      const d = await J(u + '?data=' + encodeURIComponent(q));
-      return (d.elements || []).map(e => ({lat:e.lat ?? e.center?.lat, lon:e.lon ?? e.center?.lon, name:e.tags?.name || 'P+R'})).filter(p => p.lat != null);
-    } catch(e) {}
-  }
-  return null;
+  const all = await loadPR(); if (!all) return null;
+  const R = Math.min(30000, Math.max(10000, hav(A, B)));
+  return all.map(([name, lat, lon]) => ({name, lat, lon})).filter(p => hav(A, p) <= R);
 }
 async function prStations(A, B) {
   const ps = await parkRides(A, B); if (!ps) return null;
@@ -726,6 +794,11 @@ $('#frm').addEventListener('submit', async e => {
     const t0 = Math.floor((new Date($('#when').value).getTime() || Date.now()) / 1000);
     status('Suche Orte…'); prog(.03);
     const A = await geocode(st.from), B = await geocode(st.to);
+    for (const [k, P] of [['from', A], ['to', B]]) {
+      const el = $(`#${k}-r`);
+      el.textContent = P.fuzzy ? `→ ${P.name} – ungefährer Treffer, bitte prüfen oder Vorschlag wählen` : (norm(P.name) !== norm(st[k]) ? `→ ${P.name}` : '');
+      el.className = 'rs' + (P.fuzzy ? ' warn' : '');
+    }
     if (st.tab === 'auto') {
       lastAuto = true; plans = await autoPlan(A, B, t0);
       status(plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` : '');
@@ -748,6 +821,7 @@ $('#frm').addEventListener('submit', async e => {
 });
 
 renderManual(); setTab(st.tab);
+autocomplete($('#from'), 'from'); autocomplete($('#to'), 'to');
 }
 </script>
 </body>
