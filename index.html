@@ -165,15 +165,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <main class="app">
 <div class="form">
 <form class="pf" data-p="unterwegs" id="frm" autocomplete="off" novalidate>
-  <div class="row f">
+  <div class="row r3 f">
     <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
+    <button type="button" class="ic loc" id="loc" aria-label="Mein Standort als Start" title="Mein Standort"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" class="ic neu" id="clear" aria-label="Alles löschen für eine neue Eingabe" title="Alles löschen">Neu</button>
   </div>
   <div class="row f">
     <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
   </div>
-  <div class="f"><div class="segc zeit" role="group" aria-label="Die Zeit gilt für"><button type="button" data-zeit="ab" aria-pressed="true">Abfahrt</button><button type="button" data-zeit="an" aria-pressed="false">Ankunft</button></div><input type="datetime-local" id="when" aria-label="Abfahrt"></div>
+  <div class="f"><div class="segc zeit" role="group" aria-label="Die Zeit gilt für"><button type="button" data-zeit="ab" aria-pressed="true">Abfahrt</button><button type="button" data-zeit="an" aria-pressed="false">Ankunft</button></div><div class="row nl"><input type="datetime-local" id="when" aria-label="Abfahrt"><button type="button" class="ic neu" id="now" title="Zeit auf jetzt setzen">Jetzt</button></div></div>
   <div class="f"><span class="lab">Welche Gefährte hast du dabei?</span>
     <div class="chips" id="modes"></div>
     <label class="chk"><input type="checkbox" id="carry"> Velo / E-Bike im ÖV mitnehmen (Velobillett)</label>
@@ -340,6 +341,27 @@ a.filebtn{color:inherit;text-decoration:none}
 @keyframes puls{50%{opacity:.35}}
 input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:16px}
 #konto{margin-bottom:8px}
+.row.r3{grid-template-columns:minmax(0,1fr) 44px 44px}
+.row.nl>.ic{margin-top:0;width:auto;padding:0 10px}
+.row.nl{grid-template-columns:minmax(0,1fr) auto}
+.ic.loc{color:var(--acc2);display:grid;place-items:center}
+.ic.loc.busy svg{animation:puls 1s ease-in-out infinite}
+.tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1px}
+.tag{font-size:12px;font-weight:600;line-height:18px;color:var(--acc2);border:1px solid color-mix(in srgb,var(--acc2) 55%,transparent);border-radius:99px;padding:0 8px}
+.tbar{grid-column:1/-1;position:relative;display:block;height:10px;margin:3px 0 2px;overflow:hidden}
+.tbar b{position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:var(--line)}
+.tbar i{position:absolute;top:0;height:10px;border-radius:3px;background:var(--c)}
+.tbar i.lt{background:color-mix(in srgb,var(--c) 50%,transparent)}
+.tbar i.ft{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+.rt{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--warn)}
+.dl{color:var(--warn);font-weight:700;font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
+.st b.t .dl{display:block;margin:0}
+.chg{color:var(--warn)}
+.st .m.wl{color:var(--warn);font-weight:600}
+.sortc{margin:0 0 10px}
+@media(max-width:420px){.sortc span{display:none}.sortc button{padding:0 11px}}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
+.more button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;color:var(--acc2)}
 .kbox{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
 .kwer b{font-size:17px}.kwer small{display:block;color:var(--mut);font-size:13px}
 .kst{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--mut)}
@@ -374,6 +396,7 @@ const MODES = {
   ebike25:{n:'E-Bike 25', c:'#0f766e', prof:'bike'},
   ebike45:{n:'E-Bike 45', c:'#7c3aed', prof:'bike'},
   trotti:{n:'Trotti',  c:'#d97706', prof:'bike'},
+  share: {n:'Sharing', c:'#db2777', prof:'bike'},
   auto:  {n:'Auto (P+R)', c:'#2563eb', prof:'car'},
   autod: {n:'Auto', c:'#1e3a8a', prof:'car'},
   taxi:  {n:'Taxi',    c:'#a16207', prof:'car'},
@@ -381,12 +404,12 @@ const MODES = {
 };
 const KEYS = Object.keys(MODES);
 const IND = KEYS.filter(k => k !== 'oev');
-const BUFL = {velo:'abschliessen', ebike25:'abschliessen', ebike45:'abschliessen', trotti:'zusammenklappen', auto:'parkieren & zum Perron', autod:'parkieren', taxi:'Wartezeit', fuss:''};
+const BUFL = {velo:'abschliessen', ebike25:'abschliessen', ebike45:'abschliessen', trotti:'zusammenklappen', share:'entsperren & abstellen', auto:'parkieren & zum Perron', autod:'parkieren', taxi:'Wartezeit', fuss:''};
 
 const DEF = {
-  on:{fuss:true, velo:true, ebike25:false, ebike45:false, trotti:false, auto:false, autod:false, taxi:false, oev:true},
+  on:{fuss:true, velo:true, ebike25:false, ebike45:false, trotti:false, share:false, auto:false, autod:false, taxi:false, oev:true},
   carry:true,
-  cfg:{fuss:{v:4.8,max:25,buf:0}, velo:{v:18,max:40,buf:3}, ebike25:{v:22,max:40,buf:3}, ebike45:{v:32,max:40,buf:3}, trotti:{v:14,max:30,buf:1}, auto:{v:0,max:30,buf:5}, autod:{v:0,max:240,buf:5}, taxi:{v:0,max:30,buf:5}},
+  cfg:{fuss:{v:4.8,max:25,buf:0}, velo:{v:18,max:40,buf:3}, ebike25:{v:22,max:40,buf:3}, ebike45:{v:32,max:40,buf:3}, trotti:{v:14,max:30,buf:1}, share:{v:16,max:30,buf:2}, auto:{v:0,max:30,buf:5}, autod:{v:0,max:240,buf:5}, taxi:{v:0,max:30,buf:5}},
   from:'', to:'', tab:'auto',
   mid:[], legs:['velo'],
   depots:[]
@@ -419,7 +442,8 @@ function setZeit(z) {
 }
 document.querySelector('.segc.zeit').addEventListener('click', e => { const b = e.target.closest('[data-zeit]'); if (b) setZeit(b.dataset.zeit); });
 setZeit(st.zeit);
-const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const locStr = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const nowLocal = () => locStr(new Date());
 $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry;
 $('#modes').innerHTML = KEYS.map(k => `<label class="chip" style="--c:${MODES[k].c}"><input type="checkbox" data-m="${k}" ${st.on[k]?'checked':''} ${k==='fuss'?'disabled':''}><span>${MODES[k].n}</span></label>`).join('');
 $('#modes').addEventListener('change', e => { const k = e.target.dataset.m; if (k) { st.on[k] = e.target.checked; save(); } });
@@ -441,6 +465,29 @@ $('#clear').addEventListener('click', () => {
   plans = []; cur = -1; open = -1; focus = false; layer.clearLayers();
   $('#out').innerHTML = '<div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div>';
   status(''); $('#when').value = nowLocal(); save(); renderManual(); $('#from').focus();
+});
+$('#now').addEventListener('click', () => { $('#when').value = nowLocal(); });
+/* Mein Standort als Start: GPS, Adresse aus dem Gebäudeverzeichnis (swisstopo), genaue Koordinaten in picks */
+$('#loc').addEventListener('click', () => {
+  const b = $('#loc'), r = $('#from-r');
+  if (!navigator.geolocation) { status('Dieser Browser kann den Standort nicht bestimmen.', true); return; }
+  b.classList.add('busy'); r.className = 'rs'; r.textContent = 'Bestimme Standort…';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const lat = +pos.coords.latitude.toFixed(6), lon = +pos.coords.longitude.toFixed(6), acc = Math.round(pos.coords.accuracy || 0);
+    let name = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    try {
+      const d = await tfetch(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${lon},${lat}&sr=4326&layers=all:ch.bfs.gebaeude_wohnungs_register&tolerance=30&imageDisplay=400,400,96&mapExtent=${lon - .002},${lat - .002},${lon + .002},${lat + .002}&returnGeometry=true&geometryFormat=geojson`, 6000);
+      const h = (d.results || []).filter(x => x.properties && x.geometry && x.properties.strname && x.properties.deinr)
+        .map(x => ({p:x.properties, d:hav({lat, lon}, {lat:x.geometry.coordinates[1], lon:x.geometry.coordinates[0]})})).sort((a, b) => a.d - b.d)[0];
+      if (h && h.d < 80) name = `${[].concat(h.p.strname)[0]} ${h.p.deinr}, ${h.p.dplz4} ${h.p.dplzname}`;
+    } catch(e) {}
+    picks[name] = {name, lat, lon, id:null}; save();
+    st.from = name; $('#from').value = name; save(); renderManual();
+    r.textContent = `→ Mein Standort${acc ? ` (± ${acc} m)` : ''}`; b.classList.remove('busy');
+  }, err => {
+    b.classList.remove('busy'); r.textContent = '';
+    status(err.code === 1 ? 'Standort nicht erlaubt – in den Einstellungen des Browsers bzw. Handys für diese Seite freigeben.' : 'Standort konnte nicht bestimmt werden.', true);
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:60000});
 });
 $('#swap').addEventListener('click', () => { [st.from, st.to] = [st.to, st.from]; $('#from').value = st.from; $('#to').value = st.to; st.mid.reverse(); st.legs.reverse(); save(); renderManual(); });
 
@@ -862,6 +909,7 @@ const HILL = {
   ebike25:{up:5,  dn:4, mx:1.6, cap:40},
   ebike45:{up:3.5,dn:3, mx:1.4, cap:48},
   trotti: {up:8,  dn:4, mx:1.5, cap:25},
+  share:  {up:7,  dn:4, mx:1.5, cap:30},
   renn:   {up:10, dn:5, mx:2.1, cap:65},
   mtb:    {up:9,  dn:3, mx:1.7, cap:40}
 };
@@ -886,7 +934,10 @@ const tot = m => m.move + m.buf;
 function parseConn(c) {
   const secs = (c.sections || []).map(s => {
     const dp = s.departure || {}, ar = s.arrival || {};
-    const o = {from:dp.station?.name || '', to:ar.station?.name || '', dep:dp.departureTimestamp || null, arr:ar.arrivalTimestamp || null, plat:dp.platform || ''};
+    const o = {from:dp.station?.name || '', to:ar.station?.name || '', dep:dp.departureTimestamp || null, arr:ar.arrivalTimestamp || null, plat:dp.platform || '',
+      // Echtzeit: Verspätung in Minuten, geändertes Gleis, Auslastung 2. Klasse (1 gering … 3 hoch)
+      dl:Math.max(0, +dp.delay || 0), adl:Math.max(0, +ar.delay || 0), aplat:ar.platform || '',
+      pplat:dp.prognosis?.platform || '', paplat:ar.prognosis?.platform || '', cap:+dp.prognosis?.capacity2nd || 0};
     const pt = x => x && x.coordinate && x.coordinate.x != null ? co(x.coordinate) : null;
     if (s.journey) {
       const j = s.journey;
@@ -916,11 +967,58 @@ const BIKES = ['velo','ebike25','ebike45'];
 function lastOk(a, b, end) {
   if (end.dep && end.dep.includes(b)) return true;
   if (!st.on[b]) return false;
-  if (b === 'fuss' || b === 'taxi') return true;
+  if (b === 'fuss' || b === 'taxi' || b === 'share') return true;
   if (b === 'trotti') return !BIKES.includes(a);
   if (BIKES.includes(b)) return a === b && st.carry;
   return false;
 }
+
+/* ---------- Sharing (sharedmobility.ch: PubliBike, Velospot, Donkey, E-Trottis …) ---------- */
+const SM = 'https://api.sharedmobility.ch/v1/sharedmobility/identify?offset=0&geometryFormat=esrijson';
+const SMTYPE = {'Bike':'Velo', 'E-Bike':'E-Bike', 'E-Scooter':'E-Trotti'};
+const smCache = new Map();
+const smGet = (P, tol, f) => {
+  const k = [P.lat.toFixed(4), P.lon.toFixed(4), tol, f].join();
+  if (!smCache.has(k)) smCache.set(k, tfetch(`${SM}&Geometry=${P.lon.toFixed(6)},${P.lat.toFixed(6)}&Tolerance=${tol}${f}`, 7000).catch(() => []));
+  return smCache.get(k);
+};
+/* freie Sharing-Fahrzeuge (Velo, E-Bike, E-Trotti) bei P: das nächste pro Anbieter */
+async function shareNear(P, tol = 350) {
+  const ls = await Promise.all(Object.keys(SMTYPE).map(t => smGet(P, tol, `&filters=ch.bfe.sharedmobility.vehicle_type=${t}`)));
+  const out = [];
+  for (const x of ls.flat()) {
+    const a = x.attributes || {}, g = x.geometry; if (!g || g.x == null) continue;
+    const ff = a.pickup_type === 'free_floating';
+    if (ff ? (a.available === false || a.vehicle_status_disabled || a.vehicle_status_reserved) : !(a.station_status_renting !== false && a.station_status_num_vehicle_available > 0)) continue;
+    const types = [...new Set([].concat(a.vehicle_type || []).filter(t => SMTYPE[t]))]; if (!types.length) continue;
+    const pt = {lat:g.y, lon:g.x};
+    out.push({...pt, d:Math.round(hav(P, pt)), ff, pid:a.provider_id, prov:provName(a.provider_name, a.provider_id), name:a.station_name || '', n:ff ? 1 : a.station_status_num_vehicle_available,
+      type:types.map(t => SMTYPE[t]).join(', '), ios:a.provider_apps_ios_store_uri || '', android:a.provider_apps_android_store_uri || ''});
+  }
+  const seen = new Set();
+  return out.sort((a, b) => a.d - b.d).filter(o => !seen.has(o.pid) && seen.add(o.pid)).slice(0, 4);
+}
+/* bestes Angebot von P nach Q: kürzester Fussweg zum Fahrzeug plus von der Rückgabe */
+async function shareBest(P, Q, offs) {
+  offs = offs || await shareNear(P); if (!offs.length) return {miss:'none'};
+  const c = (await Promise.all(offs.map(async off => ({off, back:await shareBack(off, Q)})))).filter(x => x.back);
+  if (!c.length) return {miss:'back'};
+  return c.sort((a, b) => smWalk(a.off.d) + smWalk(a.back.d) - smWalk(b.off.d) - smWalk(b.back.d))[0];
+}
+/* Rückgabe nahe Q möglich? Frei abstellbar: ja (Zone in der App prüfen); sonst Station desselben Anbieters */
+async function shareBack(off, Q) {
+  if (off.ff) return {ff:true, d:0};
+  const l = await smGet(Q, 500, `&filters=ch.bfe.sharedmobility.provider.id=${encodeURIComponent(off.pid)}&filters=ch.bfe.sharedmobility.pickup_type=station_based`);
+  const r = l.filter(x => x.geometry && x.attributes?.station_status_returning !== false).map(x => ({lat:x.geometry.y, lon:x.geometry.x, name:x.attributes.station_name || '', d:Math.round(hav(Q, {lat:x.geometry.y, lon:x.geometry.x}))})).sort((a, b) => a.d - b.d)[0];
+  return r || null;
+}
+/* Minuten zu Fuss zum Fahrzeug bzw. von der Rückgabestation (Luftlinie × 1.3, 4.8 km/h) */
+const SMMIN = 600; // kürzere Strecken lohnen das Ausleihen nicht
+/* kurzer Anbietername: «Lime City partners from …» → «Lime» */
+const provName = (n, id) => { n = String(n || id || 'Sharing'); return /::| from |partner/i.test(n) || n.length > 16 ? (n.split(/[\s_-]/)[0] || id) : n; };
+const smWalk = d => Math.ceil(d * 1.3 / 80);
+const appLink = o => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? o.ios : o.android || o.ios;
+
 const legSegs = p => p.legs.reduce((n, l, i) => n + (l.mode === 'oev' ? l.conn.secs.filter(s => s.type === 'oev').length : (i > 0 && p.legs[i-1].mode === l.mode ? 0 : 1)), 0);
 
 /* ---------- P+R (OpenStreetMap) ---------- */
@@ -973,15 +1071,20 @@ async function autoPlan(A, B, t0, an = false) {
   const out = [];
   status('Berechne Direktrouten…'); prog(.1);
   const dr = {};
+  const shA = st.on.share ? shareNear(A) : null; // Sharing-Fahrzeuge beim Start (läuft parallel)
   await Promise.all([...new Set(on.map(k => MODES[k].prof))].map(async p => { dr[p] = await route(p, A, B); }));
+  let offsA = [], dirSh = {};
+  if (shA) { status('Suche Sharing-Fahrzeuge…'); offsA = await shA; if (offsA.length) dirSh = await shareBest(A, B, offsA); }
   note = '';
   const first = on.filter(k => k !== 'autod'); // Zubringer zum ÖV
   for (const k of on) {
     if (k === 'auto') continue; // Auto (P+R) nur bis zum Bahnhof
-    const r = dr[MODES[k].prof], m = mins(k, r), t = tot(m);
+    const r = dr[MODES[k].prof], m = mins(k, r), sh = {};
+    if (k === 'share') { if (!dirSh.off || r.dist < SMMIN) continue; m.buf += smWalk(dirSh.off.d) + smWalk(dirSh.back.d); sh.share = dirSh.off; sh.back = dirSh.back; }
+    const t = tot(m);
     if (t > 150 && k !== 'autod') continue;
     const d0 = an ? t0 - t*60 : t0;
-    out.push({legs:[{mode:k, from:A, to:B, dep:d0, arr:d0 + t*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}], dep:d0, arr:d0 + t*60});
+    out.push({legs:[{mode:k, from:A, to:B, dep:d0, arr:d0 + t*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, ...sh}], dep:d0, arr:d0 + t*60});
   }
   if (st.on.oev) {
     status('Suche Bahnhöfe und Haltestellen…'); prog(.2);
@@ -1012,7 +1115,7 @@ async function autoPlan(A, B, t0, an = false) {
     }
     if (!starts.length || !ends.length) throw new Error('Keine Haltestellen in der Nähe gefunden.');
     status('Berechne Zubringer- und Weiterfahrtszeiten…'); prog(.3);
-    const lastAll = [...new Set([...['fuss','trotti','velo','ebike25','ebike45','taxi'].filter(k => st.on[k]), ...ends.flatMap(e => e.dep || [])])];
+    const lastAll = [...new Set([...['fuss','trotti','share','velo','ebike25','ebike45','taxi'].filter(k => st.on[k]), ...ends.flatMap(e => e.dep || [])])];
     const acc = {}, egr = {};
     // Reichweite pro Profil (Luftlinie), damit nur sinnvolle Strecken mit Höhenprofil berechnet werden
     const reach = p => Math.max(0, ...IND.filter(k => MODES[k].prof === p && MODES[k].prof !== 'car').map(k => st.cfg[k].v * 1.5 * st.cfg[k].max / 60 * 1000));
@@ -1033,6 +1136,15 @@ async function autoPlan(A, B, t0, an = false) {
     legRoutes(first, starts, A, false, acc);
     legRoutes(lastAll, ends, B, true, egr);
     await pool(rjobs, 3);
+    if (st.on.share) {
+      // Sharing nur, wo ein freies Fahrzeug steht und die Rückgabe am anderen Ende möglich ist
+      status('Prüfe Sharing-Fahrzeuge bei den Haltestellen…'); prog(.42);
+      const mark = (arr, i, b) => { arr[i] = b.off && isFinite(tot(arr[i] || NONE)) && arr[i].dist >= SMMIN ? {...arr[i], buf:arr[i].buf + smWalk(b.off.d) + smWalk(b.back.d), share:b.off, back:b.back} : NONE; };
+      acc.share = acc.share || []; egr.share = egr.share || [];
+      await Promise.all([
+        ...starts.map(async (x, i) => mark(acc.share, i, offsA.length ? await shareBest(A, x, offsA) : {})),
+        ...ends.map(async (x, j) => mark(egr.share, j, await shareBest(x, B)))]);
+    }
     if (st.on.taxi) { const ta = await table('car', A, starts); acc.taxi = ta.map(r => ({...mins('taxi', r), dist:r.dist, est:r.est})); }
     if (st.on.auto) {
       const ta = await table('car', A, starts.map(x => x.pr || x));
@@ -1146,7 +1258,12 @@ async function manualPlan(pts, modes, t0) {
       const isEnd = i + 1 === pts.length - 1, next = modes[i+1];
       // Puffer (abschliessen, parkieren …) nur bei Gefährt-Wechsel, Aufenthalt oder am Ziel – nicht beim Weiterfahren mit demselben Gefährt
       if (b.t === 'weg' || (!isEnd && next === k && !(b.stay > 0))) m.buf = 0;
-      legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, via:b.t === 'weg'}); t += tot(m)*60;
+      const sh = {};
+      if (k === 'share') { // Fahrzeug beim Start der Etappe suchen, Rückgabe beim Ende prüfen
+        const x = await shareBest(a, b);
+        if (x.off) { m.buf += smWalk(x.off.d) + smWalk(x.back.d); sh.share = x.off; sh.back = x.back; } else sh.shareMiss = x.miss;
+      }
+      legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, via:b.t === 'weg', ...sh}); t += tot(m)*60;
       stay(b, i);
     }
   }
@@ -1173,9 +1290,103 @@ async function manualPlanAn(pts, modes, tA) {
 /* ---------- Anzeige ---------- */
 let plans = [], cur = -1;
 const pill = (k, txt, lt) => `<span class="pill${lt ? ' lt' : ''}" style="--c:${MODES[k].c}">${esc(txt || MODES[k].n)}</span>`;
-const gmode = {fuss:'walking', velo:'bicycling', ebike25:'bicycling', ebike45:'bicycling', trotti:'bicycling', auto:'driving', autod:'driving', taxi:'driving'};
+const gmode = {fuss:'walking', velo:'bicycling', ebike25:'bicycling', ebike45:'bicycling', trotti:'bicycling', share:'bicycling', auto:'driving', autod:'driving', taxi:'driving'};
 const gm = (l) => `https://www.google.com/maps/dir/?api=1&origin=${l.from.lat},${l.from.lon}&destination=${l.to.lat},${l.to.lon}&travelmode=${gmode[l.mode]}`;
 const sch = (f, t, ts) => { const d = new Date(ts*1000); return `https://fahrplan.search.ch/?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&date=${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}&time=${fmt(ts)}`; };
+
+const CAP = ['', 'gering', 'mittel', 'hoch'];
+/* Gleis mit Änderung: «Gleis 7 (statt 5)» */
+const platTxt = (plan, prog) => prog && prog !== plan ? `Gleis <b class="chg">${esc(prog)}</b>${plan ? ` (statt ${esc(plan)})` : ''}` : plan ? `Gleis ${esc(plan)}` : '';
+function shareHtml(l) {
+  if (l.shareMiss) return `<div class="m wl">${l.shareMiss === 'none' ? 'Kein freies Sharing-Fahrzeug in der Nähe gefunden.' : 'Keine Rückgabestation dieses Anbieters beim Ziel der Etappe.'}</div>`;
+  const o = l.share, b = l.back; if (!o) return '';
+  const app = appLink(o);
+  return `<div class="m">${esc(o.prov)} · ${esc(o.type)} ${o.ff ? 'frei abgestellt' : `an Station «${esc(o.name)}» (${o.n} frei)`}, ${o.d} m entfernt · Rückgabe ${b.ff ? 'frei abstellen (Zone in der App prüfen)' : `Station «${esc(b.name)}»${b.d > 60 ? `, ${b.d} m vom Ziel` : ''}`}${app ? ` · <a href="${esc(app)}" target="_blank" rel="noopener">App</a>` : ''}</div>`;
+}
+/* Echtzeit: Verspätungen, knappe Anschlüsse, voraussichtliche Ankunft */
+function rtInfo(p) {
+  const o = {max:0, risk:[], arrDl:0};
+  for (const l of p.legs) {
+    if (l.mode !== 'oev') continue;
+    let prev = null, walk = 0;
+    for (const s of l.conn.secs) {
+      if (s.type !== 'oev') { walk += s.min || 0; continue; }
+      o.max = Math.max(o.max, s.dl, s.adl); s.risk = 0;
+      if (prev && prev.adl > 0) {
+        const gap = (s.dep + s.dl * 60) - (prev.arr + prev.adl * 60) - walk * 60;
+        if (gap < 120) { s.risk = gap < 0 ? -1 : 1; o.risk.push({at:s.from, miss:gap < 0}); }
+      }
+      prev = s; walk = 0; o.arrDl = s.adl;
+    }
+  }
+  return o;
+}
+function rtHtml(p) {
+  const r = p.rt; if (!r || (!r.max && !r.risk.length)) return '';
+  const t = [];
+  if (r.risk.length) t.push(`⚠ Anschluss in ${esc(r.risk[0].at)} ${r.risk[0].miss ? 'wohl verpasst' : 'knapp'}`);
+  if (r.risk.some(x => x.miss)) t.push('spätere Verbindung prüfen');
+  else if (r.arrDl) t.push(`an ca. ${fmt(p.arr + r.arrDl * 60)} (+${r.arrDl}′)`);
+  else if (!r.risk.length) t.push(`ÖV bis +${r.max}′ verspätet`);
+  return `<span class="rt">${t.join(' · ')}</span>`;
+}
+/* CO₂ grob in Gramm (Velo/Fuss 0; ÖV pro Personen-km; Auto aus dem eigenen Verbrauch) */
+const CO2 = {fuss:0, velo:0, trotti:0, ebike25:8, ebike45:15, share:20, taxi:160};
+const CO2OEV = {rail:8, tram:20, bus:80};
+function co2(p) {
+  let g = 0;
+  for (const l of p.legs) {
+    if (l.mode === 'oev') { for (const s of l.conn.secs) if (s.type === 'oev' && s.geo.length > 1) g += lineLen(s.geo) / 1000 * 1.15 * (['T', 'TRAM', 'M'].includes(s.cat) ? CO2OEV.tram : BUS.has(s.cat) ? CO2OEV.bus : CO2OEV.rail); }
+    else if (l.mode === 'auto' || l.mode === 'autod') { const e = energy(l.dist); g += e.use * (st.car.type === 'el' ? 128 : st.car.type === 'diesel' ? 2650 : 2370); }
+    else g += (l.dist || 0) / 1000 * (CO2[l.mode] || 0);
+  }
+  return g;
+}
+/* Minuten mit eigener Muskelkraft (E-Bike und Sharing halb) */
+const muscle = p => p.legs.reduce((a, l) => a + (l.mode === 'oev' ? l.conn.secs.reduce((b, s) => b + (s.type === 'oev' ? 0 : s.min || 0), 0) : ['fuss', 'velo', 'trotti'].includes(l.mode) ? l.move : ['ebike25', 'ebike45', 'share'].includes(l.mode) ? l.move / 2 : 0), 0);
+const co2Txt = g => g < 50 ? 'unter 0.1 kg CO₂' : `≈ ${(g / 1000).toFixed(g < 1000 ? 1 : 0)} kg CO₂`;
+
+/* Kennzahlen, Etiketten und Sortierung der Varianten */
+const SORTS = {ank:'Ankunft', dur:'Dauer', wch:'Wechsel', co2:'CO₂'};
+st.sort = SORTS[st.sort] ? st.sort : 'ank';
+function prepPlans() {
+  plans.forEach((p, i) => { p.o = i; p.dur = p.arr - p.dep; p.ch = Math.max(0, p.segs - 1); p.co2 = co2(p); p.mus = muscle(p); p.rt = rtInfo(p); p.tags = []; });
+  if (plans.length < 2) return;
+  const tag = (name, f) => {
+    const v = plans.map(f), lo = Math.min(...v); if (lo === Math.max(...v)) return;
+    plans[v.indexOf(lo)].tags.push(name);
+  };
+  tag('Schnellste', p => p.dur);
+  tag('Wenigste Wechsel', p => p.ch);
+  tag('Bequemste', p => p.mus + p.ch * 3);
+  tag('Wenigste CO₂', p => Math.round(p.co2 / 50));
+}
+function sortPlans() {
+  const an = zeitAn(), selC = plans[cur], selO = plans[open];
+  const ank = (x, y) => an ? y.dep - x.dep : x.arr - y.arr;
+  const f = {ank:(x, y) => ank(x, y) || x.ch - y.ch, dur:(x, y) => x.dur - y.dur || ank(x, y), wch:(x, y) => x.ch - y.ch || ank(x, y), co2:(x, y) => x.co2 - y.co2 || ank(x, y)}[st.sort];
+  plans.sort((x, y) => f(x, y) || x.o - y.o);
+  cur = plans.indexOf(selC); open = plans.indexOf(selO);
+}
+/* Zeitbalken: Etappen farbig auf gemeinsamer Zeitachse aller Varianten */
+function tbarHtml(p, T0, T1) {
+  const W = T1 - T0 || 1, seg = [];
+  const add = (a, b, c, cls, t) => { if (a != null && b > a) seg.push(`<i class="${cls}" style="left:${((a - T0) / W * 100).toFixed(2)}%;width:${Math.max(.8, (b - a) / W * 100).toFixed(2)}%;--c:${c}" title="${esc(t)}"></i>`); };
+  for (const l of p.legs) {
+    if (l.mode === 'oev') {
+      let t = l.dep;
+      for (const s of l.conn.secs) {
+        if (s.type === 'oev') { add(s.dep, s.arr, MODES.oev.c, '', `${s.label} ${fmt(s.dep)}–${fmt(s.arr)}`); t = s.arr || t; }
+        else if (s.min) { const a = s.dep || t; add(a, a + s.min * 60, MODES.fuss.c, 'ft', `Fussweg ${s.min} min`); t = a + s.min * 60; }
+      }
+    } else {
+      add(l.dep, l.dep + l.move * 60, MODES[l.mode].c, l.mode === 'fuss' ? 'ft' : '', `${MODES[l.mode].n} ${l.move} min`);
+      if (l.buf) add(l.dep + l.move * 60, l.dep + tot(l) * 60, MODES[l.mode].c, 'lt', `${BUFL[l.mode] || 'Puffer'} ${l.buf} min`);
+    }
+    if (l.stay) add(l.arr, l.arr + l.stay * 60, '#64748b', 'lt', `Aufenthalt ${l.stay} min`);
+  }
+  return `<span class="tbar" aria-hidden="true"><b></b>${seg.join('')}</span>`;
+}
 
 function seqHtml(p) {
   const g = [];
@@ -1186,15 +1397,21 @@ function seqHtml(p) {
   }
   return g.map(l => (l.mode === 'oev'
     ? l.conn.secs.filter(s => s.type === 'oev').map(s => pill('oev', s.label)).join('<i>›</i>')
-    : pill(l.mode, `${MODES[l.mode].n.replace(' (P+R)','')} ${tot(l)}′`, true))
+    : pill(l.mode, `${l.share ? l.share.prov : MODES[l.mode].n.replace(' (P+R)','')} ${tot(l)}′`, true))
     + (l.stay ? `<i>›</i><span class="pill lt" style="--c:#64748b">Halt ${l.stay}′</span>` : '')).join('<i>›</i>') + '<i>›</i><span class="goal">Ziel</span>';
 }
 function detHtml(p, i, auto) {
   const r = [];
   for (const l of p.legs) {
     if (l.mode === 'oev') {
+      let prev = null;
       for (const s of l.conn.secs) {
-        if (s.type === 'oev') r.push(`<div class="st"><b class="t">${s.dep ? fmt(s.dep) : ''}</b><div>${pill('oev', s.label)} <span class="w">${esc(s.from)} → ${esc(s.to)}</span><div class="m">Richtung ${esc(s.dir)}${s.plat ? ` · Gleis/Kante ${esc(s.plat)}` : ''} · an ${s.arr ? fmt(s.arr) : '?'}</div></div></div>`);
+        if (s.type === 'oev') {
+          if (prev && prev.to === s.from && (prev.aplat || s.plat)) // Umsteigen am selben Ort: Gleis → Gleis
+            r.push(`<div class="st"><span></span><div class="m">Umsteigen in ${esc(s.from)}: ${platTxt(prev.aplat, prev.paplat) || '?'} → ${platTxt(s.plat, s.pplat) || '?'} · ${Math.max(0, Math.round((s.dep + s.dl*60 - prev.arr - prev.adl*60) / 60))} min</div></div>`);
+          r.push(`<div class="st"><b class="t">${s.dep ? fmt(s.dep) : ''}${s.dl ? `<span class="dl">+${s.dl}′</span>` : ''}</b><div>${pill('oev', s.label)} <span class="w">${esc(s.from)} → ${esc(s.to)}</span><div class="m">Richtung ${esc(s.dir)}${s.plat || s.pplat ? ` · ab ${platTxt(s.plat, s.pplat)}` : ''} · an ${s.arr ? fmt(s.arr) : '?'}${s.adl ? ` <span class="dl">+${s.adl}′</span>` : ''}${s.aplat || s.paplat ? ` ${platTxt(s.aplat, s.paplat)}` : ''}${s.cap ? ` · Auslastung ${CAP[s.cap] || ''}` : ''}</div>${s.risk ? `<div class="m wl">⚠ Anschluss ${s.risk < 0 ? 'wohl verpasst' : 'knapp'}: Ankunft davor ${prev ? `+${prev.adl}′` : 'verspätet'}</div>` : ''}</div></div>`);
+          prev = s;
+        }
         else if (s.from !== s.to) r.push(`<div class="st"><b class="t">${s.dep ? fmt(s.dep) : ''}</b><div>${pill('fuss', 'Umsteigeweg')} <span class="w">${esc(s.from)} → ${esc(s.to)}</span>${s.min != null ? `<div class="m">${s.min} min</div>` : ''}</div></div>`);
       }
       r.push(`<div class="st"><span></span><div><a href="${sch(l.from.name, l.to.name, l.dep)}" target="_blank" rel="noopener">Fahrplan auf search.ch</a></div></div>`);
@@ -1206,14 +1423,15 @@ function detHtml(p, i, auto) {
       if (l.via) extra.push('über Wegpunkt');
       if (l.up != null && (l.up > 5 || l.down > 5)) extra.push(`↑ ${l.up} m ↓ ${l.down} m`);
       if (l.est) extra.push('Luftlinien-Schätzung');
+      if (l.share && l.buf) extra.push(`inkl. Weg zum Fahrzeug`);
       const li = p.legs.indexOf(l), carried = !l.depot && BIKES.includes(l.mode) && p.legs[0].mode === l.mode && p.legs.slice(0, li).some(x => x.mode === 'oev');
       r.push(`<div class="st"><b class="t">${fmt(l.dep)}</b><div>${pill(l.mode)} <span class="w">${esc(l.from.name)} → ${esc(l.to.name)}</span>
-        <div class="m">${km(l.dist)} km · ${l.move} min ${extra.join(' · ')}${carried ? ' · im ÖV mitgenommen (Velobillett)' : ''}${l.depot ? ' · abgestelltes Gefährt' : ''}</div>
+        <div class="m">${km(l.dist)} km · ${l.move} min ${extra.join(' · ')}${carried ? ' · im ÖV mitgenommen (Velobillett)' : ''}${l.depot ? ' · abgestelltes Gefährt' : ''}</div>${shareHtml(l)}
         <a href="${gm(l)}" target="_blank" rel="noopener">Navigation in Google Maps</a></div></div>`);
     }
     if (l.stay) r.push(`<div class="st"><b class="t">${fmt(l.arr)}</b><div><span class="pill lt" style="--c:#64748b">Aufenthalt</span> <span class="w">${l.stay} min in ${esc(l.stayAt)}</span></div></div>`);
   }
-  r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span></div></div>`);
+  r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span>${p.co2 != null ? `<div class="m">${co2Txt(p.co2)} (grobe Schätzung)</div>` : ''}</div></div>`);
   r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button><button type="button" data-pact="rev">⇄ Rückweg</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
   return r.join('');
 }
@@ -1221,14 +1439,23 @@ let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante au
 function render(auto) {
   if (!plans.length) { $('#out').innerHTML = `<div class="empty">${zeitAn() ? 'Keine Kombination kommt rechtzeitig an. Spätere Ankunft wählen, mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.' : 'Keine passende Kombination gefunden. Mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.'}</div>`; return; }
   const back = focus && plans.length > 1 ? `<button type="button" class="back" data-back="1">← Alle ${plans.length} Varianten</button>` : '';
-  $('#out').innerHTML = back + plans.map((p, i) => {
+  const sortBar = !focus && plans.length > 1 ? `<div class="segc sortc" role="group" aria-label="Sortieren nach"><span>Sortieren:</span>${Object.entries(SORTS).map(([k, n]) => `<button type="button" data-sort="${k}" aria-pressed="${st.sort === k}">${k === 'ank' && zeitAn() ? 'Abfahrt' : n}</button>`).join('')}</div>` : '';
+  const vis = plans.filter((p, i) => !focus || i === cur);
+  // gemeinsame Zeitachse; sehr lange Ausreisser (z.B. 2 h Velo) werden am Rand abgeschnitten statt alles zu stauchen
+  const ds = vis.map(p => p.arr - p.dep).sort((a, b) => a - b), med = ds[Math.floor(ds.length / 2)];
+  const ax = vis.filter(p => p.arr - p.dep <= med * 1.8);
+  const T0 = Math.min(...ax.map(p => p.dep)), T1 = Math.max(...ax.map(p => p.arr));
+  const more = focus ? '' : `<div class="more"><button type="button" data-shift="-30">‹ Früher</button><button type="button" data-shift="30">Später ›</button></div>`;
+  $('#out').innerHTML = back + sortBar + plans.map((p, i) => {
     if (focus && i !== cur) return '';
     const d = Math.round((p.arr - p.dep) / 60), ch = Math.max(0, p.segs - 1);
     const carKm = p.legs.filter(l => l.mode === 'auto' || l.mode === 'autod').reduce((a, l) => a + l.dist, 0);
     return `<article class="card${i === cur ? ' on' : ''}"><button type="button" class="sum" data-i="${i}" aria-expanded="${i === open}">
+      ${p.tags && p.tags.length ? `<span class="tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</span>` : ''}
       <span class="tm">${fmt(p.dep)} – ${fmt(p.arr)}</span><span class="du">${d >= 60 ? `${Math.floor(d/60)} h ${d%60}` : d} min<small>${ch} Wechsel</small>${carKm ? `<small>${esc(energyShort(carKm))}</small>` : ''}</span>
+      ${tbarHtml(p, T0, T1)}${rtHtml(p)}
       <span class="seq">${seqHtml(p)}<span class="chev" aria-hidden="true">${i === open ? '▴' : '▾'}</span></span></button>${i === open ? `<div class="det">${detHtml(p, i, auto)}<button type="button" class="hide" data-hide="1">▴ Details ausblenden</button></div>` : ''}</article>`;
-  }).join('');
+  }).join('') + more;
 }
 $('#out').addEventListener('click', e => {
   const s = e.target.closest('[data-i]'), t = e.target.closest('[data-take]');
@@ -1241,6 +1468,13 @@ $('#out').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-back]') || e.target.closest('[data-hide]')) { focus = false; open = -1; render(lastAuto); return; }
+  const so = e.target.closest('[data-sort]');
+  if (so) { st.sort = so.dataset.sort; save(); sortPlans(); render(lastAuto); if (lastAuto) status(sortText(lastT0) + note); return; }
+  const sh = e.target.closest('[data-shift]');
+  if (sh) { // Früher / Später: Zeit um 30 Minuten verschieben und neu rechnen
+    const d = new Date($('#when').value); const t = isNaN(d) ? new Date() : d;
+    t.setMinutes(t.getMinutes() + +sh.dataset.shift); $('#when').value = locStr(t); $('#frm').requestSubmit(); return;
+  }
   if (s) {
     const i = +s.dataset.i;
     if (open === i) { focus = false; open = -1; render(lastAuto); return; } // zuklappen
@@ -1323,6 +1557,8 @@ async function show(p) {
       }
     } else if (l.geo) { line(l.geo, MODES[l.mode].c, 7, l.mode === 'fuss' ? '1 10' : null, `${MODES[l.mode].n}: ${tot(l)} min`); all.push(...l.geo); }
     mk(l.from, MODES[l.mode].c, `${l.from.name} – ${fmt(l.dep)} ab mit ${MODES[l.mode].n}`);
+    if (l.share) mk(l.share, MODES.share.c, `${l.share.prov}: ${l.share.type}${l.share.name ? ` (${l.share.name})` : ''}`);
+    if (l.back && !l.back.ff) mk(l.back, MODES.share.c, `Rückgabe ${l.share.prov}: ${l.back.name}`);
   }
   // ziehbare Punkte: Start, Ziel und eigene Zwischenhalte/Wegpunkte
   const A0 = p.legs[0].from, B0 = p.legs[p.legs.length-1].to;
@@ -1335,7 +1571,8 @@ async function show(p) {
   keepViewU = false;
 }
 
-const sortText = t0 => `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, ${zeitAn() ? `alle an bis ${fmt(t0)}, späteste Abfahrt zuerst` : 'sortiert nach Ankunft'}. Antippen für Details und Karte.`;
+let lastT0 = 0;
+const sortText = t0 => `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, ${zeitAn() ? `alle an bis ${fmt(t0)}, ` : ''}${st.sort === 'ank' ? (zeitAn() ? 'späteste Abfahrt zuerst' : 'sortiert nach Ankunft') : `sortiert nach ${SORTS[st.sort]}`}. Antippen für Details und Karte.`;
 $('#frm').addEventListener('submit', async e => {
   e.preventDefault();
   document.querySelectorAll('.sug').forEach(x => { x.hidden = true; });
@@ -1363,7 +1600,8 @@ $('#frm').addEventListener('submit', async e => {
       plans = [zeitAn() ? await manualPlanAn([A, ...mids, B], st.legs, t0) : await manualPlan([A, ...mids, B], st.legs, t0)];
       status('Deine Etappen-Route:');
     }
-    plans.forEach(p => p.dest = B.name);
+    plans.forEach(p => p.dest = B.name); lastT0 = t0;
+    prepPlans(); if (lastAuto) sortPlans();
     prog(1); status('Zeichne Karte…');
     focus = false; cur = plans.length ? 0 : -1; open = lastAuto ? -1 : cur; render(lastAuto); if (cur === 0) await show(plans[0]);
     setBusy(false);
