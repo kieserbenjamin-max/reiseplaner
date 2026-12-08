@@ -81,6 +81,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .stay{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
 .stay input{width:72px;min-height:38px;padding:4px 8px;text-align:right}
 .pt.weg .dot{background:none;border:2px solid var(--acc2);color:var(--acc2)}
+.leg.mix::before{background:repeating-linear-gradient(180deg,#15803d 0 8px,#dc2626 8px 16px,#2563eb 16px 24px)}
 .leg{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}
 .leg::before{content:"";justify-self:center;width:3px;height:44px;border-radius:2px;background:var(--lc,#999)}
 .add{min-height:44px;padding:0 12px;border:1px dashed var(--line);border-radius:9px;background:none;cursor:pointer;font-size:14px;color:var(--acc2);white-space:nowrap}
@@ -223,7 +224,7 @@ try { st = JSON.parse(localStorage.getItem('kombiplaner') || 'null'); } catch(e)
 st = Object.assign(structuredClone(DEF), st || {});
 st.on = Object.assign({}, DEF.on, st.on); st.on.fuss = true;
 for (const k of IND) st.cfg[k] = Object.assign({}, DEF.cfg[k], st.cfg?.[k]);
-st.legs = st.legs.map(k => MODES[k] ? k : 'velo'); if (!Array.isArray(st.depots)) st.depots = [];
+st.legs = st.legs.map(k => MODES[k] || k === 'mix' ? k : 'velo'); if (!Array.isArray(st.depots)) st.depots = [];
 st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x);
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
 const CARDEF = {el:{cons:16.2, price:0.30}, benzin:{cons:6.5, price:1.85}, diesel:{cons:5.5, price:1.95}};
@@ -282,7 +283,7 @@ function renderManual() {
         <div class="pto"><select data-mt="${i-1}" aria-label="Art des Punkts"><option value="halt" ${w ? '' : 'selected'}>Zwischenhalt</option><option value="weg" ${w ? 'selected' : ''}>Wegpunkt (ohne Puffer)</option></select>
         ${w ? '' : `<label class="stay">Aufenthalt <input type="number" min="0" step="5" data-ms="${i-1}" value="${m.stay || 0}"> min</label>`}</div></div>`);
     }
-    if (!last) h.push(`<div class="leg" style="--lc:${MODES[st.legs[i]].c}"><select data-li="${i}" aria-label="Gefährt Etappe ${i+1}">${KEYS.map(k => `<option value="${k}" ${st.legs[i]===k?'selected':''}>${MODES[k].n}</option>`).join('')}</select><button type="button" class="add" data-add="${i}">+ Punkt</button></div>`);
+    if (!last) h.push(`<div class="leg${st.legs[i] === 'mix' ? ' mix' : ''}" style="--lc:${MODES[st.legs[i]]?.c || '#94a3b8'}"><select data-li="${i}" aria-label="Gefährt Etappe ${i+1}"><option value="mix" ${st.legs[i]==='mix'?'selected':''}>Automatisch (beste Kombination)</option>${KEYS.map(k => `<option value="${k}" ${st.legs[i]===k?'selected':''}>${MODES[k].n}</option>`).join('')}</select><button type="button" class="add" data-add="${i}">+ Punkt</button></div>`);
   }
   $('#manual').innerHTML = h.join('');
   $('#h-auto2').hidden = !st.mid.length;
@@ -799,6 +800,17 @@ async function manualPlan(pts, modes, t0) {
   for (let i = 0; i < modes.length; i++) {
     const a = pts[i], k = modes[i];
     status(`Berechne Etappe ${i+1} von ${modes.length}…`); prog(.1 + .85 * i / modes.length);
+    if (k === 'mix') {
+      // Automatisch: beste Kombination aus den aktivierten Gefährten für diese Etappe
+      const b = pts[i+1];
+      const sub = await autoPlan(a, b, t);
+      if (!sub.length) throw new Error(`Für Etappe ${i+1} (${a.name} → ${b.name}) wurde keine automatische Kombination gefunden.`);
+      const best = sub[0];
+      best.legs.forEach(l => { l.auto = true; });
+      legs.push(...best.legs); t = best.arr; firstOev = false;
+      stay(b, i);
+      continue;
+    }
     if (k === 'oev') {
       // aufeinanderfolgende ÖV-Etappen über Wegpunkte werden zu einer Verbindung mit «via»
       let j = i; const via = [];
