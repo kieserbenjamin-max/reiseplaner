@@ -173,7 +173,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
   </div>
-  <div class="f"><label for="when">Abfahrt</label><input type="datetime-local" id="when"></div>
+  <div class="f"><div class="segc zeit" role="group" aria-label="Die Zeit gilt für"><button type="button" data-zeit="ab" aria-pressed="true">Abfahrt</button><button type="button" data-zeit="an" aria-pressed="false">Ankunft</button></div><input type="datetime-local" id="when" aria-label="Abfahrt"></div>
   <div class="f"><span class="lab">Welche Gefährte hast du dabei?</span>
     <div class="chips" id="modes"></div>
     <label class="chk"><input type="checkbox" id="carry"> Velo / E-Bike im ÖV mitnehmen (Velobillett)</label>
@@ -186,7 +186,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <button type="button" role="tab" id="t-auto" aria-selected="true">Automatisch vergleichen</button>
     <button type="button" role="tab" id="t-man" aria-selected="false">Etappen selbst festlegen</button>
   </div>
-  <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit.<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
+  <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit (bei «Ankunft»: späteste Abfahrt zuerst).<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
   <div id="manual" hidden></div>
   <button class="go" id="go" type="submit" data-label="Route berechnen">Route berechnen</button>
 </form>
@@ -300,6 +300,7 @@ a.filebtn{color:inherit;text-decoration:none}
 .segc button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600}
 .segc button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .segc button:disabled{opacity:.4;cursor:not-allowed}
+.segc.zeit{margin:0;gap:0;flex-wrap:nowrap}.segc.zeit button{min-height:36px;border-radius:0;margin-left:-1px}.segc.zeit button:first-child{border-radius:99px 0 0 99px;margin-left:0}.segc.zeit button:last-child{border-radius:0 99px 99px 0}
 .leg3{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin:8px 0 0}
 .selbox{margin-top:12px;padding:12px;border:2px solid #facc15;border-radius:12px;background:color-mix(in srgb,#facc15 8%,var(--card))}
 .selh{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -408,6 +409,16 @@ st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5}, st.tcfg || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- Formular ---------- */
+/* Zeit gilt für Abfahrt oder Ankunft (spätestens) */
+st.zeit = st.zeit === 'an' ? 'an' : 'ab';
+const zeitAn = () => st.zeit === 'an';
+function setZeit(z) {
+  st.zeit = z; save();
+  document.querySelectorAll('[data-zeit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.zeit === z)));
+  $('#when').setAttribute('aria-label', z === 'an' ? 'Ankunft spätestens' : 'Abfahrt');
+}
+document.querySelector('.segc.zeit').addEventListener('click', e => { const b = e.target.closest('[data-zeit]'); if (b) setZeit(b.dataset.zeit); });
+setZeit(st.zeit);
 const nowLocal = () => { const d = new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry;
 $('#modes').innerHTML = KEYS.map(k => `<label class="chip" style="--c:${MODES[k].c}"><input type="checkbox" data-m="${k}" ${st.on[k]?'checked':''} ${k==='fuss'?'disabled':''}><span>${MODES[k].n}</span></label>`).join('');
@@ -889,9 +900,9 @@ function parseConn(c) {
   });
   return {dep:c.from?.departureTimestamp, arr:c.to?.arrivalTimestamp, transfers:c.transfers || 0, secs};
 }
-async function conns(f, t, ts, lim = 4, via = []) {
+async function conns(f, t, ts, lim = 4, via = [], an = false) {
   const d = new Date(ts * 1000);
-  const r = await J(TR + `connections?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}${via.map(v => '&via[]=' + encodeURIComponent(v)).join('')}&date=${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}&time=${p2(d.getHours())}:${p2(d.getMinutes())}&limit=${lim}`);
+  const r = await J(TR + `connections?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}${via.map(v => '&via[]=' + encodeURIComponent(v)).join('')}&date=${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}&time=${p2(d.getHours())}:${p2(d.getMinutes())}&limit=${lim}${an ? '&isArrivalTime=1' : ''}`);
   return (r.connections || []).map(parseConn).filter(c => c.dep && c.arr);
 }
 const dedupe = l => { const s = new Set(); return l.filter(x => !s.has(x.id) && s.add(x.id)); };
@@ -957,7 +968,7 @@ async function prStations(A, B) {
 let note = '';
 
 /* ---------- Automatischer Vergleich ---------- */
-async function autoPlan(A, B, t0) {
+async function autoPlan(A, B, t0, an = false) {
   const on = IND.filter(k => st.on[k]);
   const out = [];
   status('Berechne Direktrouten…'); prog(.1);
@@ -969,7 +980,8 @@ async function autoPlan(A, B, t0) {
     if (k === 'auto') continue; // Auto (P+R) nur bis zum Bahnhof
     const r = dr[MODES[k].prof], m = mins(k, r), t = tot(m);
     if (t > 150 && k !== 'autod') continue;
-    out.push({legs:[{mode:k, from:A, to:B, dep:t0, arr:t0 + t*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}], dep:t0, arr:t0 + t*60});
+    const d0 = an ? t0 - t*60 : t0;
+    out.push({legs:[{mode:k, from:A, to:B, dep:d0, arr:d0 + t*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}], dep:d0, arr:d0 + t*60});
   }
   if (st.on.oev) {
     status('Suche Bahnhöfe und Haltestellen…'); prog(.2);
@@ -1040,16 +1052,21 @@ async function autoPlan(A, B, t0) {
       const ready = Math.min(...ok.map(k => tot(acc[k][i])));
       ends.forEach((e, j) => {
         if (e.id === s.id) return;
+        // bei «Ankunft»: Verbindung muss so ankommen, dass die schnellste Weiterfahrt noch reicht
+        const egOk = b => { const eg = egr[b] && egr[b][j], em = tot(eg); return isFinite(em) && (em <= st.cfg[b].max || (b === 'fuss' && eg.dist < 300)); };
+        const egMin = Math.min(...lastAll.filter(egOk).map(b => tot(egr[b][j])));
+        if (an && !isFinite(egMin)) return;
         jobs.push(async () => {
           try {
-            const cs = await conns(s.id, e.id, t0 + ready * 60, 5);
+            const cs = an ? await conns(s.id, e.id, t0 - egMin * 60, 5, [], true) : await conns(s.id, e.id, t0 + ready * 60, 5);
             for (const a of ok) {
               const am = tot(acc[a][i]);
-              const c = cs.find(c => c.dep >= t0 + am * 60); if (!c) continue;
+              const c0 = an ? null : cs.find(c => c.dep >= t0 + am * 60); if (!an && !c0) continue;
               for (const b of lastAll) {
                 if (!lastOk(a, b, ends[j])) continue;
                 const eg = egr[b][j], em = tot(eg);
                 if (!isFinite(em) || (em > st.cfg[b].max && !(b === 'fuss' && eg.dist < 300))) continue;
+                const c = an ? cs.filter(c => c.arr + em * 60 <= t0).sort((x, y) => y.dep - x.dep)[0] : c0; if (!c) continue;
                 const legs = [];
                 const tA = a === 'auto' && s.pr ? {name:`P+R ${s.name}`, lat:s.pr.lat, lon:s.pr.lon} : s;
                 if (acc[a][i].dist > 60) legs.push({mode:a, from:A, to:tA, dep:c.dep - am*60, arr:c.dep, ...acc[a][i]});
@@ -1066,7 +1083,8 @@ async function autoPlan(A, B, t0) {
     await pool(jobs, 5);
   }
   out.forEach(p => { p.key = p.legs.map(l => l.mode === 'oev' ? 'oev' : l.mode).join('>'); p.segs = legSegs(p); });
-  out.sort((x, y) => x.arr - y.arr || y.dep - x.dep || x.segs - y.segs);
+  if (an) for (let i = out.length - 1; i >= 0; i--) if (out[i].arr > t0) out.splice(i, 1);
+  out.sort(an ? (x, y) => y.dep - x.dep || x.arr - y.arr || x.segs - y.segs : (x, y) => x.arr - y.arr || y.dep - x.dep || x.segs - y.segs);
   const seen = new Set(), per = {}, res = [];
   for (const p of out) {
     const k = p.legs.map(l => l.mode + (l.to.id || '') + l.dep).join('|');
@@ -1135,6 +1153,23 @@ async function manualPlan(pts, modes, t0) {
   const p = {legs, dep:legs[0].dep, arr:t}; p.segs = legSegs(p); return p;
 }
 
+/* «Ankunft spätestens» für eigene Etappen: Abfahrt so lange verschieben, bis die Ankunft passt */
+async function manualPlanAn(pts, modes, tA) {
+  const ohneOev = !modes.some(k => k === 'oev' || k === 'mix');
+  let g = tA - 3600, best = null;
+  for (let k = 0; k < 6; k++) {
+    const p = await manualPlan(pts, modes, g);
+    if (ohneOev) { const d = tA - p.arr; p.legs.forEach(l => { l.dep += d; l.arr += d; }); p.dep += d; p.arr = tA; return p; }
+    const diff = p.arr - tA;
+    if (diff <= 0 && (!best || p.dep > best.dep)) best = p;
+    if (diff > 0) g -= diff + 60;
+    else if (diff < -600 && k < 5) g += -diff - 120;   // mehr als 10 Min. zu früh: später losfahren versuchen
+    else break;
+  }
+  if (!best) throw new Error(`Mit diesen Etappen kommst du nicht bis ${fmt(tA)} an. Spätere Ankunft wählen oder Etappen ändern.`);
+  return best;
+}
+
 /* ---------- Anzeige ---------- */
 let plans = [], cur = -1;
 const pill = (k, txt, lt) => `<span class="pill${lt ? ' lt' : ''}" style="--c:${MODES[k].c}">${esc(txt || MODES[k].n)}</span>`;
@@ -1184,7 +1219,7 @@ function detHtml(p, i, auto) {
 }
 let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante auf der Karte
 function render(auto) {
-  if (!plans.length) { $('#out').innerHTML = '<div class="empty">Keine passende Kombination gefunden. Mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.</div>'; return; }
+  if (!plans.length) { $('#out').innerHTML = `<div class="empty">${zeitAn() ? 'Keine Kombination kommt rechtzeitig an. Spätere Ankunft wählen, mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.' : 'Keine passende Kombination gefunden. Mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.'}</div>`; return; }
   const back = focus && plans.length > 1 ? `<button type="button" class="back" data-back="1">← Alle ${plans.length} Varianten</button>` : '';
   $('#out').innerHTML = back + plans.map((p, i) => {
     if (focus && i !== cur) return '';
@@ -1270,6 +1305,7 @@ async function show(p) {
   keepViewU = false;
 }
 
+const sortText = t0 => `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, ${zeitAn() ? `alle an bis ${fmt(t0)}, späteste Abfahrt zuerst` : 'sortiert nach Ankunft'}. Antippen für Details und Karte.`;
 $('#frm').addEventListener('submit', async e => {
   e.preventDefault();
   document.querySelectorAll('.sug').forEach(x => { x.hidden = true; });
@@ -1287,21 +1323,21 @@ $('#frm').addEventListener('submit', async e => {
       el.className = 'rs' + (P.fuzzy ? ' warn' : '');
     }
     if (st.tab === 'auto') {
-      lastAuto = true; plans = await autoPlan(A, B, t0);
-      status(plans.length ? `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, sortiert nach Ankunft. Antippen für Details und Karte.` : '');
+      lastAuto = true; plans = await autoPlan(A, B, t0, zeitAn());
+      status(plans.length ? sortText(t0) : '');
     } else {
       lastAuto = false;
       if (st.mid.some(x => !x.q.trim())) throw new Error('Bitte alle Zwischenhalte und Wegpunkte ausfüllen oder entfernen.');
       const mids = (await Promise.all(st.mid.map(m => geocode(m.q)))).map((g, i) => ({...g, t:st.mid[i].t, stay:st.mid[i].t === 'weg' ? 0 : (st.mid[i].stay || 0)}));
       lastPts = [A, ...mids, B].map(x => ({lat:x.lat, lon:x.lon})); mids.forEach(favUse);
-      plans = [await manualPlan([A, ...mids, B], st.legs, t0)];
+      plans = [zeitAn() ? await manualPlanAn([A, ...mids, B], st.legs, t0) : await manualPlan([A, ...mids, B], st.legs, t0)];
       status('Deine Etappen-Route:');
     }
     plans.forEach(p => p.dest = B.name);
     prog(1); status('Zeichne Karte…');
     focus = false; cur = plans.length ? 0 : -1; open = lastAuto ? -1 : cur; render(lastAuto); if (cur === 0) await show(plans[0]);
     setBusy(false);
-    status(lastAuto ? (plans.length ? `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, sortiert nach Ankunft. Antippen für Details und Karte.` + note : note.trim()) : 'Deine Etappen-Route:');
+    status(lastAuto ? (plans.length ? sortText(t0) + note : note.trim()) : 'Deine Etappen-Route:');
   } catch(err) {
     setBusy(false);
     status((err.name === 'TypeError' || err.name === 'AbortError') ? 'Keine Verbindung zu den Fahrplan- oder Routing-Diensten. Internet prüfen und nochmals versuchen.' : err.message, true);
