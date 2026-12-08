@@ -184,7 +184,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
   <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div>
-  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM · Velorouten © ASTRA / SchweizMobil. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
+  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM · Velorouten © ASTRA / SchweizMobil. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
@@ -540,6 +540,39 @@ async function RJ(prof, path) {
   }
   throw last;
 }
+/* Ersatz-Routenplaner, wenn OSRM nicht antwortet: Valhalla (FOSSGIS), dann BRouter */
+function decode6(str) {
+  const out = []; let i = 0, lat = 0, lon = 0;
+  while (i < str.length) {
+    for (const k of [0, 1]) {
+      let b, sh = 0, res = 0;
+      do { b = str.charCodeAt(i++) - 63; res |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      const d = res & 1 ? ~(res >> 1) : res >> 1;
+      if (k === 0) lat += d; else lon += d;
+    }
+    out.push([lat / 1e6, lon / 1e6]);
+  }
+  return out;
+}
+async function tfetch(u, ms) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(u, {signal:ctl.signal}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(to); }
+}
+async function altRoute(prof, a, b) {
+  const costing = {bike:'bicycle', foot:'pedestrian', car:'auto'}[prof];
+  try {
+    const q = {locations:[{lat:a.lat, lon:a.lon}, {lat:b.lat, lon:b.lon}], costing, units:'kilometers'};
+    if (prof === 'bike') q.costing_options = {bicycle:{bicycle_type:'hybrid'}};
+    const d = await tfetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 15000);
+    const t = d.trip; const geo = t.legs.flatMap(l => decode6(l.shape));
+    return {dist:t.summary.length * 1000, dur:t.summary.time, geo};
+  } catch(e) {}
+  const profile = {bike:'trekking', foot:'hiking-mountain', car:'car-fast'}[prof];
+  const d = await tfetch(`https://brouter.de/brouter?lonlats=${a.lon},${a.lat}|${b.lon},${b.lat}&profile=${profile}&alternativeidx=0&format=geojson`, 30000);
+  const f = d.features[0];
+  return {dist:+f.properties['track-length'], dur:+f.properties['total-time'], geo:f.geometry.coordinates.map(c => [c[1], c[0]])};
+}
 const rcache = new Map();
 async function route(prof, a, b) {
   const key = [prof, a.lat, a.lon, b.lat, b.lon].map(v => typeof v === 'number' ? v.toFixed(5) : v).join();
@@ -550,8 +583,11 @@ async function route(prof, a, b) {
     const x = d.routes[0];
     r = {dist:x.distance, dur:x.duration, geo:x.geometry.coordinates.map(c => [c[1], c[0]])};
   } catch(e) {
-    const h = hav(a, b) * 1.3;
-    r = {dist:h, dur:h / (prof === 'car' ? 14 : 5), geo:[[a.lat, a.lon], [b.lat, b.lon]], est:true};
+    r = await altRoute(prof, a, b).catch(() => null);
+    if (!r) {
+      const h = hav(a, b) * 1.3;
+      r = {dist:h, dur:h / (prof === 'car' ? 14 : 5), geo:[[a.lat, a.lon], [b.lat, b.lon]], est:true};
+    }
   }
   if (prof !== 'car') { const el = await elevation(r.geo, r.dist); if (el) Object.assign(r, el); }
   rcache.set(key, r); return r;
