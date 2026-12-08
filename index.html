@@ -981,7 +981,7 @@ const smGet = (P, tol, f) => {
   if (!smCache.has(k)) smCache.set(k, tfetch(`${SM}&Geometry=${P.lon.toFixed(6)},${P.lat.toFixed(6)}&Tolerance=${tol}${f}`, 7000).catch(() => []));
   return smCache.get(k);
 };
-/* nächstes freies Sharing-Fahrzeug (Velo, E-Bike, E-Trotti) bei P */
+/* freie Sharing-Fahrzeuge (Velo, E-Bike, E-Trotti) bei P: das nächste pro Anbieter */
 async function shareNear(P, tol = 350) {
   const ls = await Promise.all(Object.keys(SMTYPE).map(t => smGet(P, tol, `&filters=ch.bfe.sharedmobility.vehicle_type=${t}`)));
   const out = [];
@@ -994,7 +994,15 @@ async function shareNear(P, tol = 350) {
     out.push({...pt, d:Math.round(hav(P, pt)), ff, pid:a.provider_id, prov:provName(a.provider_name, a.provider_id), name:a.station_name || '', n:ff ? 1 : a.station_status_num_vehicle_available,
       type:types.map(t => SMTYPE[t]).join(', '), ios:a.provider_apps_ios_store_uri || '', android:a.provider_apps_android_store_uri || ''});
   }
-  return out.sort((a, b) => a.d - b.d)[0] || null;
+  const seen = new Set();
+  return out.sort((a, b) => a.d - b.d).filter(o => !seen.has(o.pid) && seen.add(o.pid)).slice(0, 4);
+}
+/* bestes Angebot von P nach Q: kürzester Fussweg zum Fahrzeug plus von der Rückgabe */
+async function shareBest(P, Q, offs) {
+  offs = offs || await shareNear(P); if (!offs.length) return {miss:'none'};
+  const c = (await Promise.all(offs.map(async off => ({off, back:await shareBack(off, Q)})))).filter(x => x.back);
+  if (!c.length) return {miss:'back'};
+  return c.sort((a, b) => smWalk(a.off.d) + smWalk(a.back.d) - smWalk(b.off.d) - smWalk(b.back.d))[0];
 }
 /* Rückgabe nahe Q möglich? Frei abstellbar: ja (Zone in der App prüfen); sonst Station desselben Anbieters */
 async function shareBack(off, Q) {
@@ -1062,16 +1070,16 @@ async function autoPlan(A, B, t0, an = false) {
   const out = [];
   status('Berechne Direktrouten…'); prog(.1);
   const dr = {};
-  const shA = st.on.share ? shareNear(A) : null; // Sharing-Fahrzeug beim Start (läuft parallel)
+  const shA = st.on.share ? shareNear(A) : null; // Sharing-Fahrzeuge beim Start (läuft parallel)
   await Promise.all([...new Set(on.map(k => MODES[k].prof))].map(async p => { dr[p] = await route(p, A, B); }));
-  let offA = null, backB = null;
-  if (shA) { status('Suche Sharing-Fahrzeuge…'); offA = await shA; if (offA) backB = await shareBack(offA, B); }
+  let offsA = [], dirSh = {};
+  if (shA) { status('Suche Sharing-Fahrzeuge…'); offsA = await shA; if (offsA.length) dirSh = await shareBest(A, B, offsA); }
   note = '';
   const first = on.filter(k => k !== 'autod'); // Zubringer zum ÖV
   for (const k of on) {
     if (k === 'auto') continue; // Auto (P+R) nur bis zum Bahnhof
     const r = dr[MODES[k].prof], m = mins(k, r), sh = {};
-    if (k === 'share') { if (!offA || !backB || r.dist < SMMIN) continue; m.buf += smWalk(offA.d) + smWalk(backB.d); sh.share = offA; sh.back = backB; }
+    if (k === 'share') { if (!dirSh.off || r.dist < SMMIN) continue; m.buf += smWalk(dirSh.off.d) + smWalk(dirSh.back.d); sh.share = dirSh.off; sh.back = dirSh.back; }
     const t = tot(m);
     if (t > 150 && k !== 'autod') continue;
     const d0 = an ? t0 - t*60 : t0;
@@ -1130,11 +1138,11 @@ async function autoPlan(A, B, t0, an = false) {
     if (st.on.share) {
       // Sharing nur, wo ein freies Fahrzeug steht und die Rückgabe am anderen Ende möglich ist
       status('Prüfe Sharing-Fahrzeuge bei den Haltestellen…'); prog(.42);
-      const mark = (arr, i, off, back) => { arr[i] = off && back && isFinite(tot(arr[i] || NONE)) && arr[i].dist >= SMMIN ? {...arr[i], buf:arr[i].buf + smWalk(off.d) + smWalk(back.d), share:off, back} : NONE; };
+      const mark = (arr, i, b) => { arr[i] = b.off && isFinite(tot(arr[i] || NONE)) && arr[i].dist >= SMMIN ? {...arr[i], buf:arr[i].buf + smWalk(b.off.d) + smWalk(b.back.d), share:b.off, back:b.back} : NONE; };
       acc.share = acc.share || []; egr.share = egr.share || [];
       await Promise.all([
-        ...starts.map(async (x, i) => mark(acc.share, i, offA, offA && await shareBack(offA, x))),
-        ...ends.map(async (x, j) => { const off = await shareNear(x); mark(egr.share, j, off, off && await shareBack(off, B)); })]);
+        ...starts.map(async (x, i) => mark(acc.share, i, offsA.length ? await shareBest(A, x, offsA) : {})),
+        ...ends.map(async (x, j) => mark(egr.share, j, await shareBest(x, B)))]);
     }
     if (st.on.taxi) { const ta = await table('car', A, starts); acc.taxi = ta.map(r => ({...mins('taxi', r), dist:r.dist, est:r.est})); }
     if (st.on.auto) {
@@ -1251,8 +1259,8 @@ async function manualPlan(pts, modes, t0) {
       if (b.t === 'weg' || (!isEnd && next === k && !(b.stay > 0))) m.buf = 0;
       const sh = {};
       if (k === 'share') { // Fahrzeug beim Start der Etappe suchen, Rückgabe beim Ende prüfen
-        const off = await shareNear(a), back = off && await shareBack(off, b);
-        if (off && back) { m.buf += smWalk(off.d) + smWalk(back.d); sh.share = off; sh.back = back; } else sh.shareMiss = off ? 'back' : 'none';
+        const x = await shareBest(a, b);
+        if (x.off) { m.buf += smWalk(x.off.d) + smWalk(x.back.d); sh.share = x.off; sh.back = x.back; } else sh.shareMiss = x.miss;
       }
       legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, via:b.t === 'weg', ...sh}); t += tot(m)*60;
       stay(b, i);
