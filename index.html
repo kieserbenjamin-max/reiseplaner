@@ -348,7 +348,7 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
 .ic.loc.busy svg{animation:puls 1s ease-in-out infinite}
 .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;margin-bottom:1px}
 .tag{font-size:12px;font-weight:600;line-height:18px;color:var(--acc2);border:1px solid color-mix(in srgb,var(--acc2) 55%,transparent);border-radius:99px;padding:0 8px}
-.tbar{grid-column:1/-1;position:relative;display:block;height:10px;margin:3px 0 2px}
+.tbar{grid-column:1/-1;position:relative;display:block;height:10px;margin:3px 0 2px;overflow:hidden}
 .tbar b{position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:var(--line)}
 .tbar i{position:absolute;top:0;height:10px;border-radius:3px;background:var(--c)}
 .tbar i.lt{background:color-mix(in srgb,var(--c) 40%,transparent)}
@@ -358,6 +358,7 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
 .chg{color:var(--warn)}
 .st .m.wl{color:var(--warn);font-weight:600}
 .sortc{margin:0 0 10px}
+@media(max-width:420px){.sortc span{display:none}.sortc button{padding:0 11px}}
 .more{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 10px}
 .more button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;color:var(--acc2)}
 .kbox{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
@@ -1431,7 +1432,10 @@ function render(auto) {
   const back = focus && plans.length > 1 ? `<button type="button" class="back" data-back="1">← Alle ${plans.length} Varianten</button>` : '';
   const sortBar = !focus && plans.length > 1 ? `<div class="segc sortc" role="group" aria-label="Sortieren nach"><span>Sortieren:</span>${Object.entries(SORTS).map(([k, n]) => `<button type="button" data-sort="${k}" aria-pressed="${st.sort === k}">${k === 'ank' && zeitAn() ? 'Abfahrt' : n}</button>`).join('')}</div>` : '';
   const vis = plans.filter((p, i) => !focus || i === cur);
-  const T0 = Math.min(...vis.map(p => p.dep)), T1 = Math.max(...vis.map(p => p.arr));
+  // gemeinsame Zeitachse; sehr lange Ausreisser (z.B. 2 h Velo) werden am Rand abgeschnitten statt alles zu stauchen
+  const ds = vis.map(p => p.arr - p.dep).sort((a, b) => a - b), med = ds[Math.floor(ds.length / 2)];
+  const ax = vis.filter(p => p.arr - p.dep <= med * 1.8);
+  const T0 = Math.min(...ax.map(p => p.dep)), T1 = Math.max(...ax.map(p => p.arr));
   const more = focus ? '' : `<div class="more"><button type="button" data-shift="-30">‹ Früher</button><button type="button" data-shift="30">Später ›</button></div>`;
   $('#out').innerHTML = back + sortBar + plans.map((p, i) => {
     if (focus && i !== cur) return '';
