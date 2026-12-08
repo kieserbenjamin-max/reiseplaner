@@ -155,6 +155,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 #status.err{color:var(--warn);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden}
 .back{width:100%;min-height:44px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;text-align:left;padding:0 14px}
+.arr{background:none;border:0}
 .chev{margin-left:auto;color:var(--mut);font-size:15px;padding-left:8px}
 .hide{width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
 .card.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
@@ -886,7 +887,9 @@ async function manualPlan(pts, modes, t0) {
     } else {
       const b = pts[i+1];
       const r = await route(MODES[k].prof, a, b), m = mins(k, r);
-      if (b.t === 'weg') m.buf = 0; // Wegpunkt: nur durchfahren, kein Puffer
+      const isEnd = i + 1 === pts.length - 1, next = modes[i+1];
+      // Puffer (abschliessen, parkieren …) nur bei Gefährt-Wechsel, Aufenthalt oder am Ziel – nicht beim Weiterfahren mit demselben Gefährt
+      if (b.t === 'weg' || (!isEnd && next === k && !(b.stay > 0))) m.buf = 0;
       legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, via:b.t === 'weg'}); t += tot(m)*60;
       stay(b, i);
     }
@@ -902,7 +905,13 @@ const gm = (l) => `https://www.google.com/maps/dir/?api=1&origin=${l.from.lat},$
 const sch = (f, t, ts) => { const d = new Date(ts*1000); return `https://fahrplan.search.ch/?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&date=${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}&time=${fmt(ts)}`; };
 
 function seqHtml(p) {
-  return p.legs.map(l => (l.mode === 'oev'
+  const g = [];
+  for (const l of p.legs) {
+    const prev = g[g.length - 1];
+    if (prev && l.mode !== 'oev' && prev.mode === l.mode && !prev.stay) g[g.length - 1] = {...l, move:prev.move + l.move, buf:prev.buf + l.buf, stay:l.stay};
+    else g.push(l);
+  }
+  return g.map(l => (l.mode === 'oev'
     ? l.conn.secs.filter(s => s.type === 'oev').map(s => pill('oev', s.label)).join('<i>›</i>')
     : pill(l.mode, `${MODES[l.mode].n.replace(' (P+R)','')} ${tot(l)}′`, true))
     + (l.stay ? `<i>›</i><span class="pill lt" style="--c:#64748b">Halt ${l.stay}′</span>` : '')).join('<i>›</i>') + '<i>›</i><span class="goal">Ziel</span>';
@@ -978,6 +987,24 @@ async function show(p) {
   const line = (g, c, w, dash, tip) => {
     L.polyline(g, {color:'#fff', weight:w + 6, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(layer);
     L.polyline(g, {color:c, weight:w, opacity:1, lineCap:'round', lineJoin:'round', dashArray:dash}).bindTooltip(tip, {sticky:true}).addTo(layer);
+    arrows(g, c);
+  };
+  // Richtungspfeile in regelmässigen Abständen entlang der Linie
+  const arrows = (g, c) => {
+    if (g.length < 2) return;
+    const seg = []; let len = 0;
+    for (let k = 1; k < g.length; k++) { const d = hav({lat:g[k-1][0], lon:g[k-1][1]}, {lat:g[k][0], lon:g[k][1]}); seg.push(d); len += d; }
+    const n = Math.max(1, Math.min(10, Math.round(len / 2000)));
+    let k = 0, acc = 0;
+    for (let j = 1; j <= n; j++) {
+      const target = len * (j - .5) / n;
+      while (k < seg.length - 1 && acc + seg[k] < target) { acc += seg[k]; k++; }
+      const f = seg[k] ? (target - acc) / seg[k] : 0, A = g[k], B = g[k+1];
+      const lat = A[0] + (B[0] - A[0]) * f, lon = A[1] + (B[1] - A[1]) * f;
+      const ang = Math.atan2((B[1] - A[1]) * Math.cos(lat * Math.PI / 180), B[0] - A[0]) * 180 / Math.PI;
+      L.marker([lat, lon], {interactive:false, keyboard:false, icon:L.divIcon({className:'arr', iconSize:[22, 22], iconAnchor:[11, 11],
+        html:`<svg viewBox="0 0 22 22" width="22" height="22" style="display:block"><circle cx="11" cy="11" r="10" fill="${c}" stroke="#fff" stroke-width="2"/><path transform="rotate(${ang.toFixed(0)} 11 11)" d="M6.5 13.5 L11 7.5 L15.5 13.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`})}).addTo(layer);
+    }
   };
   for (const l of p.legs) {
     if (l.mode === 'oev') {
