@@ -183,13 +183,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <div class="f ac" style="margin:0"><label for="tfrom">Start</label><input type="text" id="tfrom" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tfrom-r"></div></div>
     <button type="button" class="ic neu" id="tclear" aria-label="Tour leeren" title="Alles löschen">Neu</button>
   </div>
-  <label class="chk" style="margin:-2px 0 12px"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label>
+  <div class="trow"><label class="chk" style="margin:0"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label><button type="button" class="add sm" id="trev">⇄ Richtung umkehren</button></div>
   <div class="row f" id="tto-row">
     <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
     <span></span>
   </div>
   <div class="f"><span class="lab">Wegpunkte (die Tour führt hindurch)</span><div id="tvia"></div>
     <button type="button" class="add" id="taddvia">+ Wegpunkt</button></div>
+  <div class="f"><span class="lab">Mehrtagestour</span>
+    <label class="chk" style="margin:0"><input type="checkbox" id="tdays"> Automatisch auf Tage aufteilen, etwa <input type="number" id="tdaykm" min="10" step="5" class="numin" aria-label="Kilometer pro Tag"> km pro Tag</label>
+    <p class="hint" style="margin:4px 0 0">Oder bei einem Wegpunkt «Übernachtung» ankreuzen – dann endet dort eine Etappe.</p></div>
   <div class="f"><span class="lab">Sportart</span><div class="chips" id="tsport" role="radiogroup" aria-label="Sportart"></div></div>
   <div class="f"><label for="twhen">Start um</label><input type="datetime-local" id="twhen"></div>
   <p class="hint">Tipp: Auf die Karte tippen, um Start, Ziel oder Wegpunkte zu setzen.</p>
@@ -238,7 +241,27 @@ a.filebtn{color:inherit;text-decoration:none}
 .leg2 li{display:flex;align-items:center;gap:7px}
 .leg2 li::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--c);flex:none}
 .leg2 span{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-.via{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:6px}
+.via{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:4px 8px;align-items:center;margin-bottom:8px}
+.via .night{grid-column:2/4;display:flex;align-items:center;gap:7px;font-size:13px;color:var(--mut)}
+.via .night input{width:18px;height:18px;accent-color:var(--acc)}
+.via.isn .dot{background:#1e293b}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-2px 0 12px}
+.add.sm{min-height:38px;font-size:13px}
+.numin{width:76px!important;min-height:36px!important;padding:4px 8px!important;font-size:15px!important;display:inline-block}
+.pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 Inter,sans-serif;color:#fff;background:var(--c);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:grab}
+.pin.via{background:#fff;color:var(--c);border-color:var(--c)}
+.pin.nt{background:#1e293b;border-color:#fff;color:#fff}
+.daypin{background:#1e293b;color:#fff;border-radius:99px;padding:3px 8px;font:700 12px/1 Inter,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff}
+.wx{display:grid;gap:6px}
+.wxr{display:grid;grid-template-columns:54px 34px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.wxr svg{width:32px;height:32px}
+.wxr b{font-variant-numeric:tabular-nums}
+.wxr .wl{font-size:14px}.wxr .wl small{display:block;color:var(--mut);font-size:12px}
+.wxr .wv{text-align:right;font-size:14px;white-space:nowrap}.wxr .wv small{display:block;color:var(--mut);font-size:12px}
+.days{width:100%;border-collapse:collapse;font-size:14px}
+.days th{text-align:left;font-weight:600;color:var(--mut);padding:5px 6px;border-bottom:1px solid var(--line)}
+.days td{padding:7px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.days td.n{white-space:nowrap;text-align:right}
 .via .dot{width:22px;height:22px;font-size:12px}
 .chip input[type=radio]{position:absolute;opacity:0;inset:0}
 .chip input[type=radio]:checked+span{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
@@ -333,7 +356,9 @@ st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0}
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
 const CARDEF = {el:{cons:16.2, price:0.30}, benzin:{cons:6.5, price:1.85}, diesel:{cons:5.5, price:1.95}};
 st.car = Object.assign({name:'Citroën ë-C4 (50 kWh)', type:'el', cons:16.2, bat:46.3, price:0.30}, st.car || {});
-st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tvia = st.tvia || []; st.tsport = st.tsport || 'velo';
+st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tsport = st.tsport || 'velo';
+st.tvia = (st.tvia || []).map(v => typeof v === 'string' ? {q:v, n:false} : v);
+st.tdays = Object.assign({on:false, km:60}, st.tdays || {});
 st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5}, st.tcfg || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
@@ -1051,7 +1076,7 @@ function detHtml(p, i, auto) {
     if (l.stay) r.push(`<div class="st"><b class="t">${fmt(l.arr)}</b><div><span class="pill lt" style="--c:#64748b">Aufenthalt</span> <span class="w">${l.stay} min in ${esc(l.stayAt)}</span></div></div>`);
   }
   r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span></div></div>`);
-  r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
+  r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button><button type="button" data-pact="rev">⇄ Rückweg</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
   return r.join('');
 }
 let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante auf der Karte
@@ -1113,7 +1138,7 @@ function arrows(lg, g, c) {
 }
 const dot = (lg, pt, c, txt) => L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(lg);
 
-let showSeq = 0;
+let showSeq = 0, keepViewU = false;
 async function show(p) {
   const my = ++showSeq;
   await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { const r = await route(MODES[l.mode].prof, l.from, l.to); l.geo = r.geo; }));
@@ -1131,8 +1156,15 @@ async function show(p) {
     } else if (l.geo) { line(l.geo, MODES[l.mode].c, 7, l.mode === 'fuss' ? '1 10' : null, `${MODES[l.mode].n}: ${tot(l)} min`); all.push(...l.geo); }
     mk(l.from, MODES[l.mode].c, `${l.from.name} – ${fmt(l.dep)} ab mit ${MODES[l.mode].n}`);
   }
-  const z = p.legs[p.legs.length-1].to; mk(z, '#111', `Ziel ${z.name} – an ${fmt(p.arr)}`);
-  if (all.length) map.fitBounds(L.latLngBounds(all), {padding:[30, 30]});
+  // ziehbare Punkte: Start, Ziel und eigene Zwischenhalte/Wegpunkte
+  const A0 = p.legs[0].from, B0 = p.legs[p.legs.length-1].to;
+  const rerun = () => { keepViewU = true; save(); renderManual(); $('#frm').requestSubmit(); };
+  pin(layer, A0, 'A', '', '#00463c', `Start ${A0.name} – ab ${fmt(p.dep)}`, c => { st.from = c; $('#from').value = c; rerun(); });
+  pin(layer, B0, 'B', '', '#111', `Ziel ${B0.name} – an ${fmt(p.arr)}`, c => { st.to = c; $('#to').value = c; rerun(); });
+  if (!lastAuto && lastPts && lastPts.length === st.mid.length + 2) st.mid.forEach((m, i) => pin(layer, lastPts[i+1], m.t === 'weg' ? '•' : i + 1, 'via', '#00463c', m.t === 'weg' ? `Wegpunkt ${i + 1}` : `Zwischenhalt ${i + 1}`,
+    c => { st.mid[i].q = c; rerun(); }, [['Entfernen', () => { st.mid.splice(i, 1); st.legs.splice(i + 1, 1); rerun(); }]]));
+  if (all.length && !keepViewU) map.fitBounds(L.latLngBounds(all), {padding:[30, 30]});
+  keepViewU = false;
 }
 
 $('#frm').addEventListener('submit', async e => {
@@ -1180,9 +1212,11 @@ autocomplete($('#from'), 'from'); autocomplete($('#to'), 'to');
 const simplify = (g, max = 400) => { if (!g || g.length <= max) return g || []; const st2 = g.length / max; const o = []; for (let i = 0; i < g.length; i += st2) o.push(g[Math.floor(i)]); o.push(g[g.length - 1]); return o.map(([a, b, c]) => c != null ? [+a.toFixed(5), +b.toFixed(5), Math.round(c)] : [+a.toFixed(5), +b.toFixed(5)]); };
 const lineLen = g => { let d = 0; for (let i = 1; i < g.length; i++) d += hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}); return d; };
 const xesc = t => String(t).replace(/[<>&"']/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;', "'":'&apos;'}[c]));
-function gpxText(name, lines) {
-  const seg = lines.filter(l => l.g && l.g.length > 1).map(l => '<trkseg>' + l.g.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('') + '</trkseg>').join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Kombi-Reiseplaner" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xesc(name)}</name></metadata>\n<trk><name>${xesc(name)}</name>\n${seg}\n</trk>\n</gpx>\n`;
+function gpxText(name, lines, tracks) {
+  const segOf = l => '<trkseg>' + l.g.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('') + '</trkseg>';
+  const body = tracks ? tracks.map(t => `<trk><name>${xesc(t.name)}</name>\n${segOf(t)}\n</trk>`).join('\n')
+    : `<trk><name>${xesc(name)}</name>\n${lines.filter(l => l.g && l.g.length > 1).map(segOf).join('\n')}\n</trk>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Kombi-Reiseplaner" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xesc(name)}</name></metadata>\n${body}\n</gpx>\n`;
 }
 const fileName = n => (String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Route');
 function download(name, text, type) {
@@ -1244,6 +1278,7 @@ $('#out').addEventListener('click', async e => {
     return {type:'u', link:planLink(p), lines, sum:{dur:Math.round((p.arr - p.dep) / 60), dist:Math.round(lines.reduce((a, l) => a + lineLen(l.g), 0)), txt:planText(p)}};
   });
   if (b.dataset.pact === 'share') share(planLink(p), `Route ${st.from} → ${st.to}`, box);
+  if (b.dataset.pact === 'rev') { $('#swap').click(); $('#frm').requestSubmit(); }
   if (b.dataset.pact === 'gpx') { await ensureGeo(p); download(fileName(`${st.from} nach ${st.to}`) + '.gpx', gpxText(`${st.from} → ${st.to}`, planLines(p)), 'application/gpx+xml'); }
 });
 
@@ -1323,16 +1358,26 @@ let T = null, tourPts = null, hoverMk = null;
 const tsInit = () => { const d = new Date(); $('#twhen').value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 function renderTourForm() {
   $('#tfrom').value = st.tfrom; $('#tto').value = st.tto; $('#tround').checked = st.tround; $('#tto-row').hidden = st.tround;
-  $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via"><span class="dot">${i + 1}</span><input type="text" data-tv="${i}" value="${esc(v)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button></div>`).join('');
+  $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via${v.n ? ' isn' : ''}"><span class="dot">${i + 1}</span><input type="text" data-tv="${i}" value="${esc(v.q)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button><label class="night"><input type="checkbox" data-tn="${i}" ${v.n ? 'checked' : ''}> Übernachtung (Etappenende)</label></div>`).join('');
+  $('#tdays').checked = st.tdays.on; $('#tdaykm').value = st.tdays.km;
   $('#tsport').innerHTML = Object.entries(SPORTS).map(([k, s]) => `<label class="chip" style="--c:${s.c}"><input type="radio" name="tsport" value="${k}" ${st.tsport === k ? 'checked' : ''}><span>${s.n}</span></label>`).join('');
 }
 $('#tfrom').addEventListener('input', e => { st.tfrom = e.target.value; save(); });
 $('#tto').addEventListener('input', e => { st.tto = e.target.value; save(); });
 $('#tround').addEventListener('change', e => { st.tround = e.target.checked; $('#tto-row').hidden = st.tround; save(); });
 $('#tsport').addEventListener('change', e => { if (e.target.name === 'tsport') { st.tsport = e.target.value; save(); } });
-$('#tvia').addEventListener('input', e => { const i = e.target.dataset.tv; if (i != null) { st.tvia[+i] = e.target.value; save(); } });
+$('#tvia').addEventListener('input', e => { const i = e.target.dataset.tv; if (i != null) { st.tvia[+i].q = e.target.value; save(); } });
+$('#tvia').addEventListener('change', e => { const i = e.target.dataset.tn; if (i != null) { st.tvia[+i].n = e.target.checked; save(); renderTourForm(); } });
+$('#tdays').addEventListener('change', e => { st.tdays.on = e.target.checked; save(); });
+$('#tdaykm').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 10) { st.tdays.km = v; save(); } });
+function reverseTour() {
+  if (!st.tround) [st.tfrom, st.tto] = [st.tto, st.tfrom];
+  st.tvia.reverse(); tourPts = null; save(); renderTourForm();
+  if (T && st.tfrom) $('#tfrm').requestSubmit();
+}
+$('#trev').addEventListener('click', reverseTour);
 $('#tvia').addEventListener('click', e => { const i = e.target.dataset.tvdel; if (i != null) { st.tvia.splice(+i, 1); tourPts = null; save(); renderTourForm(); } });
-$('#taddvia').addEventListener('click', () => { st.tvia.push(''); save(); renderTourForm(); $(`[data-tv="${st.tvia.length - 1}"]`)?.focus(); });
+$('#taddvia').addEventListener('click', () => { st.tvia.push({q:'', n:false}); save(); renderTourForm(); $(`[data-tv="${st.tvia.length - 1}"]`)?.focus(); });
 $('#tclear').addEventListener('click', () => {
   st.tfrom = ''; st.tto = ''; st.tvia = []; st.tround = true; T = null; tourPts = null; tlayer.clearLayers(); save(); renderTourForm(); tsInit();
   for (const k of ['tfrom', 'tto']) $(`#${k}-r`).textContent = '';
@@ -1348,7 +1393,7 @@ function tourMapClick(c, ll, d) {
        for (let k = 0; k < tourPts.length - 1; k++) { const x = hav(tourPts[k], P) + hav(P, tourPts[k+1]) - hav(tourPts[k], tourPts[k+1]); if (x < best) { best = x; at = k; } }
        tourPts.splice(at + 1, 0, P);
      }
-     st.tvia.splice(at, 0, c);
+     st.tvia.splice(at, 0, {q:c, n:false});
    }]
   ].forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { f(); save(); renderTourForm(); map.closePopup(); }; d.append(b); });
   L.popup().setLatLng(ll).setContent(d).openOn(map);
@@ -1363,8 +1408,8 @@ $('#tfrm').addEventListener('submit', async e => {
     status('Suche Orte…'); prog(.05);
     const A = await geocode(st.tfrom);
     const B = st.tround ? A : await geocode(st.tto);
-    const vq = st.tvia.filter(v => v.trim());
-    const V = await Promise.all(vq.map(geocode));
+    const vq = st.tvia.filter(v => v.q.trim());
+    const V = (await Promise.all(vq.map(v => geocode(v.q)))).map((g, i) => ({...g, n:!!vq[i].n, si:st.tvia.indexOf(vq[i])}));
     for (const [k, P] of [['tfrom', A], ...(st.tround ? [] : [['tto', B]])]) { const el = $(`#${k}-r`); el.textContent = P.fuzzy ? `→ ${P.name} – ungefährer Treffer, bitte prüfen` : (norm(P.name) !== norm(st[k]) ? `→ ${P.name}` : ''); el.className = 'rs' + (P.fuzzy ? ' warn' : ''); }
     const pts = [A, ...V, B];
     if (st.tround && pts.length < 3) throw new Error('Für eine Rundtour bitte mindestens einen Wegpunkt setzen – zum Beispiel auf der Karte antippen.');
@@ -1377,11 +1422,12 @@ $('#tfrm').addEventListener('submit', async e => {
     const el = await elevation(r.geo, r.dist, 300) || profFromEle(r.geo, r.ele, r.dist);
     const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : r.dist / 1000 / tSpeed(s, 0) * 60;
     const t0 = Math.floor((new Date($('#twhen').value).getTime() || Date.now()) / 1000);
-    T = {s, sk:st.tsport, A, B, V, r, el, min:Math.round(min), t0, name:st.tround ? `Rundtour ab ${A.name}` : `${A.name} → ${B.name}`};
-    prog(1); renderTour(); drawTour();
+    T = {s, sk:st.tsport, A, B, V, r, el, min:Math.round(min), t0, name:st.tround ? `Rundtour ab ${A.name}` : `${A.name} → ${B.name}`, keepView};
+    keepView = false;
+    prepTour(); prog(1); renderTour(); drawTour(); loadWeather();
     setBusy(false); status('');
   } catch(err) {
-    setBusy(false);
+    keepView = false; setBusy(false);
     status((err.name === 'TypeError' || err.name === 'AbortError') ? 'Keine Verbindung zu den Routing-Diensten. Internet prüfen und nochmals versuchen.' : err.message, true);
   } finally { if (busyOn) setBusy(false); }
 });
@@ -1393,7 +1439,7 @@ function bars(rows, cats, fn) {
     <ul class="leg2">${L2.map(([n, c, m]) => `<li style="--c:${c}">${n}<span>${km(m)} km · ${Math.round(m / tot2 * 100)} %</span></li>`).join('')}</ul>`;
 }
 const hm = m => `${Math.floor(m / 60)}:${p2(m % 60)} h`;
-const tourLink = () => ({p:'t', f:st.tfrom, t:st.tto, r:st.tround, v:st.tvia, s:st.tsport});
+const tourLink = () => ({p:'t', f:st.tfrom, t:st.tto, r:st.tround, v:st.tvia, s:st.tsport, d:st.tdays});
 function renderTour() {
   const {s, r, el, min, t0} = T;
   const maxZ = el ? Math.round(Math.max(...el.pz)) : null;
@@ -1402,32 +1448,122 @@ function renderTour() {
   <div class="stats">
     <div><small>Distanz</small><b>${km(r.dist)} km</b></div>
     <div><small>Zeit (geschätzt)</small><b>${hm(min)}</b></div>
-    <div><small>Ankunft</small><b>${fmt(t0 + min * 60)}</b></div>
+    ${T.days ? `<div><small>Etappen</small><b>${T.days.length} Tage</b></div>` : `<div><small>Ankunft</small><b>${fmt(t0 + min * 60)}</b></div>`}
     <div><small>Aufstieg</small><b>↑ ${el ? el.up : '–'} m</b></div>
     <div><small>Abstieg</small><b>↓ ${el ? el.down : '–'} m</b></div>
     <div><small>Höchster Punkt</small><b>${maxZ != null ? maxZ + ' m' : '–'}</b></div>
   </div>
+  ${T.days ? `<h3 class="sub-h">Etappen</h3><div class="scroll"><table class="days"><thead><tr><th>Tag</th><th>bis</th><th class="n">km</th><th class="n">↑ m</th><th class="n">↓ m</th><th class="n">Zeit</th></tr></thead><tbody>${T.days.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.to)}</td><td class="n">${km(d.m1 - d.m0)}</td><td class="n">${d.u ?? '–'}</td><td class="n">${d.d ?? '–'}</td><td class="n">${hm(d.min)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <h3 class="sub-h">Wetter unterwegs</h3><div id="twx" class="wx"><p class="hint">Lade Vorhersage…</p></div>
   <h3 class="sub-h">Höhenprofil</h3>
   ${el ? '<div class="fig prof"><svg id="tprof" aria-label="Höhenprofil der Tour"></svg><div class="ptip" id="ptip" hidden></div></div>' : '<p class="hint">Kein Höhenprofil verfügbar.</p>'}
   <h3 class="sub-h">Belag</h3>${bars(r.ways, SURF, surfOf)}
   <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
-  <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a></div>
+  <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" data-tact="rev">⇄ Umkehren</button><a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a></div>
   <div class="tbox"></div>
   <p class="hint" style="margin-top:12px">Route: ${esc(r.src)} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
   if (el) profChart();
 }
+/* Distanz entlang der Linie ↔ Position; Wegpunkt-Positionen; Etappen */
+function prepTour() {
+  const g = T.r.geo;
+  const cum = [0]; for (let i = 1; i < g.length; i++) cum.push(cum[i-1] + hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}));
+  const k = T.r.dist / (cum[cum.length - 1] || 1);
+  T.cum = cum.map(v => v * k);
+  T.at = m => { let i = T.cum.findIndex(c => c >= m); if (i <= 0) return g[0]; const f = (m - T.cum[i-1]) / ((T.cum[i] - T.cum[i-1]) || 1); return [g[i-1][0] + (g[i][0] - g[i-1][0]) * f, g[i-1][1] + (g[i][1] - g[i-1][1]) * f]; };
+  // Wegpunkte der Reihe nach auf der Linie suchen
+  let from = 0;
+  T.V.forEach(v => { let best = Infinity, bi = from; for (let i = from; i < g.length; i++) { const d = hav(v, {lat:g[i][0], lon:g[i][1]}); if (d < best) { best = d; bi = i; } } v.m = T.cum[bi]; from = bi; });
+  // Etappen
+  let br = T.V.filter(v => v.n).map(v => v.m);
+  if (!br.length && st.tdays.on && T.r.dist > st.tdays.km * 1000 * 1.15) { const n = Math.ceil(T.r.dist / (st.tdays.km * 1000)); br = Array.from({length:n - 1}, (_, i) => T.r.dist * (i + 1) / n); }
+  br = br.filter(m => m > 500 && m < T.r.dist - 500).sort((a, b) => a - b);
+  const ed = [0, ...br, T.r.dist];
+  // Zeit und Höhenmeter je Abschnitt aus dem Profil
+  const tAt = m => { if (!T.el) return m / 1000 / tSpeed(T.s, 0) * 60; let acc = 0, t = 0; for (const x of T.el.segs) { if (acc + x.d >= m) return t + (m - acc) / 1000 / tSpeed(T.s, x.g) * 60; acc += x.d; t += x.d / 1000 / tSpeed(T.s, x.g) * 60; } return t; };
+  T.tAt = tAt;
+  const zAt = m => { if (!T.el) return null; const {pd, pz} = T.el; let i = pd.findIndex(v => v >= m); if (i <= 0) return pz[0]; const f = (m - pd[i-1]) / ((pd[i] - pd[i-1]) || 1); return pz[i-1] + (pz[i] - pz[i-1]) * f; };
+  const updown = (m0, m1) => { if (!T.el) return [null, null]; const {pd, pz} = T.el; let u = 0, d = 0, prev = zAt(m0); for (let i = 0; i < pd.length; i++) { if (pd[i] <= m0 || pd[i] >= m1) continue; const dz = pz[i] - prev; if (dz > 0) u += dz; else d -= dz; prev = pz[i]; } const dz = zAt(m1) - prev; if (dz > 0) u += dz; else d -= dz; return [Math.round(u), Math.round(d)]; };
+  T.days = ed.length > 2 ? ed.slice(0, -1).map((m0, i) => {
+    const m1 = ed[i+1], [u, d] = updown(m0, m1), night = T.V.find(v => v.n && Math.abs(v.m - m1) < 1);
+    return {m0, m1, u, d, min:Math.round(tAt(m1) - tAt(m0)), to:i === ed.length - 2 ? (st.tround ? T.A.name : T.B.name) : (night ? night.name : `bei km ${Math.round(m1 / 1000)}`)};
+  }) : null;
+}
+/* Ziehbare Punkte */
+const pinIcon = (txt, cls, c) => L.divIcon({className:'', iconSize:[28, 28], iconAnchor:[14, 14], html:`<div class="pin ${cls}" style="--c:${c}">${txt}</div>`});
+function pin(lg, pt, txt, cls, c, tip, onMove, popup) {
+  const m = L.marker([pt.lat, pt.lon], {icon:pinIcon(txt, cls, c), draggable:true, autoPan:true, zIndexOffset:1000}).addTo(lg);
+  m.bindTooltip(tip + ' – ziehen zum Verschieben', {direction:'top', offset:[0, -14]});
+  m.on('dragstart', () => m.closeTooltip());
+  m.on('dragend', () => { const ll = m.getLatLng(); onMove(`${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}`); });
+  if (popup) m.on('click', () => { const d = document.createElement('div'); d.className = 'pop'; const b0 = document.createElement('b'); b0.textContent = tip; d.append(b0);
+    popup.forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { map.closePopup(); f(); }; d.append(b); });
+    L.popup({offset:[0, -10]}).setLatLng(m.getLatLng()).setContent(d).openOn(map); });
+  return m;
+}
+const replanTour = () => { keepView = true; save(); renderTourForm(); $('#tfrm').requestSubmit(); };
+let keepView = false;
 function drawTour() {
   tlayer.clearLayers();
   const g = T.r.geo; drawLine(tlayer, g, T.s.c, 6, null, T.name);
-  dot(tlayer, T.A, T.s.c, `Start ${T.A.name}`);
-  T.V.forEach((p, i) => dot(tlayer, p, '#fff', `Wegpunkt ${i + 1}: ${p.name}`));
-  if (!st.tround) dot(tlayer, T.B, '#111', `Ziel ${T.B.name}`);
+  (T.days || []).slice(1).forEach((d, i) => { const p = T.at(d.m0); L.marker(p, {interactive:false, icon:L.divIcon({className:'', iconSize:null, iconAnchor:[-8, 22], html:`<div class="daypin">Tag ${i + 2}</div>`})}).addTo(tlayer); });
+  pin(tlayer, T.A, st.tround ? '⟲' : 'A', '', T.s.c, st.tround ? `Start und Ziel ${T.A.name}` : `Start ${T.A.name}`, c => { st.tfrom = c; replanTour(); });
+  T.V.forEach((v, i) => {
+    const si = v.si;
+    pin(tlayer, v, i + 1, v.n ? 'nt' : 'via', T.s.c, `Wegpunkt ${i + 1}${v.n ? ' (Übernachtung)' : ''}`, c => { st.tvia[si].q = c; replanTour(); },
+      [['Entfernen', () => { st.tvia.splice(si, 1); tourPts = null; replanTour(); }], [v.n ? 'Keine Übernachtung' : 'Übernachtung hier', () => { st.tvia[si].n = !v.n; replanTour(); }]]);
+  });
+  if (!st.tround) pin(tlayer, T.B, 'B', '', '#111', `Ziel ${T.B.name}`, c => { st.tto = c; replanTour(); });
   hoverMk = L.circleMarker([0, 0], {radius:8, color:'#fff', weight:3, fillColor:'#111', fillOpacity:1, interactive:false});
-  map.fitBounds(L.latLngBounds(g), {padding:[30, 30]});
-  // Position auf der Linie für eine Distanz (für das Höhenprofil)
-  const cum = [0]; for (let i = 1; i < g.length; i++) cum.push(cum[i-1] + hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}));
-  const k = T.r.dist / (cum[cum.length - 1] || 1);
-  T.at = m => { const x = m / k; let i = cum.findIndex(c => c >= x); if (i <= 0) return g[0]; const f = (x - cum[i-1]) / ((cum[i] - cum[i-1]) || 1); return [g[i-1][0] + (g[i][0] - g[i-1][0]) * f, g[i-1][1] + (g[i][1] - g[i-1][1]) * f]; };
+  if (!T.keepView) map.fitBounds(L.latLngBounds(g), {padding:[30, 30]});
+}
+/* ---------- Wetter (Open-Meteo) ---------- */
+function wmo(c) {
+  if (c === 0) return ['Klar', 'sun']; if (c <= 2) return ['Leicht bewölkt', 'psun']; if (c === 3) return ['Bedeckt', 'cloud'];
+  if (c === 45 || c === 48) return ['Nebel', 'fog']; if (c >= 51 && c <= 57) return ['Nieselregen', 'rain']; if (c >= 61 && c <= 67) return ['Regen', 'rain'];
+  if (c >= 71 && c <= 77) return ['Schnee', 'snow']; if (c >= 80 && c <= 82) return ['Regenschauer', 'rain']; if (c >= 85 && c <= 86) return ['Schneeschauer', 'snow'];
+  if (c >= 95) return ['Gewitter', 'storm']; return ['–', 'cloud'];
+}
+const CLOUD = '<path d="M9 25h15a5 5 0 0 0 0-10 7 7 0 0 0-13.3-1.6A5.5 5.5 0 0 0 9 25z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>';
+const WXI = {
+  sun:'<circle cx="16" cy="16" r="6" fill="#f59e0b"/><g stroke="#f59e0b" stroke-width="2" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g>',
+  psun:'<circle cx="12" cy="11" r="5" fill="#f59e0b"/>' + CLOUD,
+  cloud:CLOUD,
+  fog:'<g stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"><path d="M5 11h22M3 17h24M7 23h20"/></g>',
+  rain:CLOUD + '<g stroke="#2563eb" stroke-width="2" stroke-linecap="round"><path d="M12 27l-1.5 3M18 27l-1.5 3M24 27l-1.5 3"/></g>',
+  snow:CLOUD + '<g fill="#60a5fa"><circle cx="11" cy="28.5" r="1.6"/><circle cx="17" cy="28.5" r="1.6"/><circle cx="23" cy="28.5" r="1.6"/></g>',
+  storm:CLOUD + '<path d="M17 24l-4 6h4l-2 5 6-8h-4l2-3z" fill="#f59e0b"/>'
+};
+async function loadWeather() {
+  const box = $('#twx'); if (!box || !T) return;
+  const my = T;
+  // Messpunkte: Start, Mitte, Ziel – bei Etappen Anfang und Ende jedes Tages
+  const ref = T.days || [{m0:0, m1:T.r.dist}];
+  const smp = [];
+  ref.forEach((d, i) => {
+    const t0 = T.t0 + i * 86400, tDay0 = T.tAt(d.m0);
+    const at = m => ({ts:t0 + (T.tAt(m) - tDay0) * 60, p:T.at(m)});
+    if (T.days) { smp.push({...at(d.m0), label:`Tag ${i + 1}, Start`}); smp.push({...at(d.m1), label:`Tag ${i + 1}, bis ${d.to}`}); }
+    else { smp.push({...at(0), label:`Start ${T.A.name}`}); smp.push({...at(T.r.dist / 2), label:'Halbzeit'}); smp.push({...at(T.r.dist), label:st.tround ? `Zurück in ${T.A.name}` : `Ziel ${T.B.name}`}); }
+  });
+  const list = smp.slice(0, 10);
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${list.map(x => x.p[0].toFixed(3)).join(',')}&longitude=${list.map(x => x.p[1].toFixed(3)).join(',')}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m&timezone=auto&forecast_days=16&timeformat=unixtime`;
+    let d = await tfetch(u, 15000); if (!Array.isArray(d)) d = [d];
+    if (my !== T) return;
+    const rows = list.map((x, i) => {
+      const h = d[i] && d[i].hourly; if (!h) return null;
+      let k = h.time.findIndex(t => t >= x.ts - 1800); if (k < 0 || x.ts > h.time[h.time.length - 1] + 3600) return {x, none:true};
+      const [txt, ic] = wmo(h.weather_code[k]);
+      return {x, txt, ic, t:Math.round(h.temperature_2m[k]), pp:h.precipitation_probability ? h.precipitation_probability[k] : null, pr:h.precipitation[k], ws:Math.round(h.wind_speed_10m[k])};
+    }).filter(Boolean);
+    if (!rows.some(r2 => !r2.none)) { box.innerHTML = '<p class="hint">Für dieses Datum gibt es noch keine Vorhersage – sie reicht etwa 16 Tage voraus.</p>'; return; }
+    box.innerHTML = rows.map(r2 => {
+      const dd = new Date(r2.x.ts * 1000), day = `${['So','Mo','Di','Mi','Do','Fr','Sa'][dd.getDay()]} ${p2(dd.getDate())}.${p2(dd.getMonth() + 1)}.`;
+      if (r2.none) return `<div class="wxr"><b>${fmt(r2.x.ts)}</b><span></span><div class="wl">${esc(r2.x.label)}<small>${day} · noch keine Vorhersage</small></div><span></span></div>`;
+      return `<div class="wxr"><b>${fmt(r2.x.ts)}</b><svg viewBox="0 0 32 32" aria-hidden="true">${WXI[r2.ic]}</svg><div class="wl">${esc(r2.x.label)}<small>${day} · ${r2.txt}</small></div><div class="wv"><b>${r2.t}°</b><small>${r2.pp != null ? `Regen ${r2.pp} %` : (r2.pr ? `${r2.pr} mm` : 'trocken')} · Wind ${r2.ws} km/h</small></div></div>`;
+    }).join('') + '<p class="hint">Vorhersage: Open-Meteo, zur geschätzten Durchfahrtszeit.</p>';
+  } catch(e) { box.innerHTML = '<p class="hint">Wettervorhersage gerade nicht erreichbar.</p>'; }
 }
 let profRO = null;
 function profChart() {
@@ -1466,7 +1602,12 @@ $('#tout').addEventListener('click', e => {
   const b = e.target.closest('[data-tact]'); if (!b || !T) return; const box = $('#tout .tbox');
   if (b.dataset.tact === 'save') saveBox(box, `${T.name} (${T.s.n})`, async () => ({type:'t', link:tourLink(), lines:tourLines(), sum:{dur:T.min, dist:Math.round(T.r.dist), up:T.el ? T.el.up : null, down:T.el ? T.el.down : null, txt:T.s.n}}));
   if (b.dataset.tact === 'share') share(tourLink(), T.name, box);
-  if (b.dataset.tact === 'gpx') download(fileName(T.name) + '.gpx', gpxText(`${T.name} (${T.s.n})`, [{g:T.r.geo.map((p, i) => T.r.ele && T.r.ele[i] != null ? [+p[0].toFixed(6), +p[1].toFixed(6), Math.round(T.r.ele[i])] : [+p[0].toFixed(6), +p[1].toFixed(6)])}]), 'application/gpx+xml');
+  if (b.dataset.tact === 'rev') reverseTour();
+  if (b.dataset.tact === 'gpx') {
+    const all = T.r.geo.map((p, i) => T.r.ele && T.r.ele[i] != null ? [+p[0].toFixed(6), +p[1].toFixed(6), Math.round(T.r.ele[i])] : [+p[0].toFixed(6), +p[1].toFixed(6)]);
+    const tracks = T.days ? T.days.map((d, i) => ({name:`Tag ${i + 1}: bis ${d.to}`, g:all.filter((_, j) => T.cum[j] >= d.m0 - 1 && T.cum[j] <= d.m1 + 1)})) : null;
+    download(fileName(T.name) + '.gpx', gpxText(`${T.name} (${T.s.n})`, [{g:all}], tracks), 'application/gpx+xml');
+  }
 });
 autocomplete($('#tfrom'), 'tfrom'); autocomplete($('#tto'), 'tto');
 renderTourForm(); tsInit();
@@ -1494,7 +1635,8 @@ $('#rq').addEventListener('input', renderRoutes);
 $('#rcoll').addEventListener('change', e => { if (e.target.name === 'rcoll') { rFilter = e.target.value; renderRoutes(); } });
 function applyLink(o) {
   if (o.p === 't') {
-    Object.assign(st, {tfrom:o.f || '', tto:o.t || '', tround:o.r !== false, tvia:o.v || [], tsport:SPORTS[o.s] ? o.s : 'velo'});
+    Object.assign(st, {tfrom:o.f || '', tto:o.t || '', tround:o.r !== false, tvia:(o.v || []).map(x => typeof x === 'string' ? {q:x, n:false} : x), tsport:SPORTS[o.s] ? o.s : 'velo'});
+    if (o.d) st.tdays = Object.assign({on:false, km:60}, o.d);
     save(); renderTourForm(); tsInit(); go('touren'); $('#tfrm').requestSubmit();
   } else {
     Object.assign(st, {from:o.f || '', to:o.t || '', mid:(o.m || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x), legs:o.l || ['velo'], tab:o.tab || 'man'});
