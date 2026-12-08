@@ -351,7 +351,8 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
 .tbar{grid-column:1/-1;position:relative;display:block;height:10px;margin:3px 0 2px;overflow:hidden}
 .tbar b{position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:var(--line)}
 .tbar i{position:absolute;top:0;height:10px;border-radius:3px;background:var(--c)}
-.tbar i.lt{background:color-mix(in srgb,var(--c) 40%,transparent)}
+.tbar i.lt{background:color-mix(in srgb,var(--c) 50%,transparent)}
+.tbar i.ft{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
 .rt{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--warn)}
 .dl{color:var(--warn);font-weight:700;font-size:12px;margin-left:3px;font-variant-numeric:tabular-nums}
 .st b.t .dl{display:block;margin:0}
@@ -1376,10 +1377,10 @@ function tbarHtml(p, T0, T1) {
       let t = l.dep;
       for (const s of l.conn.secs) {
         if (s.type === 'oev') { add(s.dep, s.arr, MODES.oev.c, '', `${s.label} ${fmt(s.dep)}–${fmt(s.arr)}`); t = s.arr || t; }
-        else if (s.min) { const a = s.dep || t; add(a, a + s.min * 60, MODES.fuss.c, 'lt', `Fussweg ${s.min} min`); t = a + s.min * 60; }
+        else if (s.min) { const a = s.dep || t; add(a, a + s.min * 60, MODES.fuss.c, 'ft', `Fussweg ${s.min} min`); t = a + s.min * 60; }
       }
     } else {
-      add(l.dep, l.dep + l.move * 60, MODES[l.mode].c, '', `${MODES[l.mode].n} ${l.move} min`);
+      add(l.dep, l.dep + l.move * 60, MODES[l.mode].c, l.mode === 'fuss' ? 'ft' : '', `${MODES[l.mode].n} ${l.move} min`);
       if (l.buf) add(l.dep + l.move * 60, l.dep + tot(l) * 60, MODES[l.mode].c, 'lt', `${BUFL[l.mode] || 'Puffer'} ${l.buf} min`);
     }
     if (l.stay) add(l.arr, l.arr + l.stay * 60, '#64748b', 'lt', `Aufenthalt ${l.stay} min`);
