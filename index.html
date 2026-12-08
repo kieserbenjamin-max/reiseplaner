@@ -890,7 +890,7 @@ function parseConn(c) {
     const pt = x => x && x.coordinate && x.coordinate.x != null ? co(x.coordinate) : null;
     if (s.journey) {
       const j = s.journey;
-      o.type = 'oev'; o.label = [j.category, j.number].filter(Boolean).join(' ') || j.name || 'ÖV'; o.dir = j.to || '';
+      o.type = 'oev'; o.label = [j.category, j.number].filter(Boolean).join(' ') || j.name || 'ÖV'; o.dir = j.to || ''; o.cat = String(j.category || '').toUpperCase();
       o.geo = (j.passList || []).map(p => pt(p.station)).filter(Boolean).map(k => [k.lat, k.lon]);
     } else {
       o.type = 'walk'; o.min = durMin(s.walk?.duration);
@@ -1277,9 +1277,39 @@ function arrows(lg, g, c) {
 const dot = (lg, pt, c, txt) => L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(lg);
 
 let showSeq = 0, keepViewU = false;
+/* ÖV-Linien entlang der Gleise bzw. Strassen statt gerade von Halt zu Halt */
+const RAIL = new Set(['IC','ICE','ICN','IR','IRE','RE','R','S','SN','EC','EN','NJ','TGV','RJ','RJX','PE','TER','EXT','IN','D','T','TRAM','M','CC','RB','RER']);
+const BUS = new Set(['B','BUS','NFB','KB','EXB','NFO','BN','EV','ICB']);
+const feinCache = new Map();
+async function feinSec(sec) {
+  if (sec.fein || sec.type !== 'oev' || sec.geo.length < 2) return;
+  const art = RAIL.has(sec.cat) ? 'rail' : BUS.has(sec.cat) ? 'bus' : null; if (!art) return;
+  let pts = sec.geo; if (pts.length > 40) { const k = (pts.length - 1) / 39; pts = Array.from({length:40}, (_, i) => pts[Math.round(i * k)]); }
+  const key = art + pts.map(g => g[0].toFixed(4) + ',' + g[1].toFixed(4)).join(';');
+  if (!feinCache.has(key)) feinCache.set(key, (async () => {
+    try {
+      let g;
+      if (art === 'rail') {
+        const d = await tfetch(`https://brouter.de/brouter?lonlats=${pts.map(x => x[1].toFixed(6) + ',' + x[0].toFixed(6)).join('|')}&profile=rail&alternativeidx=0&format=geojson`, 12000);
+        g = d.features[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      } else {
+        const d = await tfetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(x => x[1].toFixed(6) + ',' + x[0].toFixed(6)).join(';')}?overview=full&geometries=geojson`, 12000);
+        g = d.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+      }
+      // Plausibel? Nicht viel länger als die Strecke von Halt zu Halt (sonst falsch eingerastet)
+      const len = x => x.reduce((a, q, i) => i ? a + hav({lat:x[i-1][0], lon:x[i-1][1]}, {lat:q[0], lon:q[1]}) : 0, 0);
+      return g.length > 1 && len(g) < len(pts) * 1.8 + 1500 ? g : null;
+    } catch(e) { return null; }
+  })());
+  const g = await feinCache.get(key);
+  if (g) { sec.geo = g; sec.fein = true; }
+}
+const feinOev = p => Promise.race([
+  Promise.all(p.legs.filter(l => l.mode === 'oev').flatMap(l => l.conn.secs).map(feinSec)),
+  new Promise(r => setTimeout(r, 8000))]);
 async function show(p) {
   const my = ++showSeq;
-  await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { const r = await route(MODES[l.mode].prof, l.from, l.to); l.geo = r.geo; }));
+  await Promise.all([...p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { const r = await route(MODES[l.mode].prof, l.from, l.to); l.geo = r.geo; }), feinOev(p)]);
   if (my !== showSeq) return; // inzwischen andere Variante gewählt
   layer.clearLayers(); const all = [];
   const mk = (pt, c, txt) => { L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(layer); };
@@ -1398,7 +1428,7 @@ function saveBox(box, defName, build) {
 document.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a && !a.closest('#nav')) { e.preventDefault(); go(a.dataset.go); scrollTo({top:0}); } });
 
 /* Unterwegs: Variante speichern, teilen, GPX */
-async function ensureGeo(p) { await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { l.geo = (await route(MODES[l.mode].prof, l.from, l.to)).geo; })); }
+async function ensureGeo(p) { await Promise.all([...p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { l.geo = (await route(MODES[l.mode].prof, l.from, l.to)).geo; }), feinOev(p)]); }
 const planLines = p => p.legs.flatMap(l => l.mode === 'oev'
   ? l.conn.secs.filter(x => x.geo.length > 1).map(x => ({c:x.type === 'oev' ? MODES.oev.c : MODES.fuss.c, g:simplify(x.geo, 150), d:x.type === 'oev' ? null : '1 9'}))
   : [{c:MODES[l.mode].c, g:simplify(l.geo || [], 300), d:l.mode === 'fuss' ? '1 10' : null}]);
