@@ -279,6 +279,18 @@ a.filebtn{color:inherit;text-decoration:none}
 .acts button.danger{background:#d23b2b;color:#fff;border-color:#d23b2b}
 .filebtn{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.savebox{grid-template-columns:1fr}.leg2{grid-template-columns:1fr}}
+.segc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}
+.segc span{font-size:13px;color:var(--mut);margin-right:2px}
+.segc button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600}
+.segc button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.segc button:disabled{opacity:.4;cursor:not-allowed}
+.leg3{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin:8px 0 0}
+.selbox{margin-top:12px;padding:12px;border:2px solid #facc15;border-radius:12px;background:color-mix(in srgb,#facc15 8%,var(--card))}
+.selh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.selh .ic{width:38px;min-height:38px}
+.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.selbox .lab{display:block;margin:8px 0 4px;font-size:12px;color:var(--mut)}
+@media(max-width:600px){.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .chev{margin-left:auto;color:var(--mut);font-size:15px;padding-left:8px}
 .hide{width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
 .card.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
@@ -360,6 +372,7 @@ st.car = Object.assign({name:'Citroën ë-C4 (50 kWh)', type:'el', cons:16.2, ba
 st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tsport = st.tsport || 'velo';
 st.tvia = (st.tvia || []).map(v => typeof v === 'string' ? {q:v, n:false} : v);
 st.tdays = Object.assign({on:false, km:60}, st.tdays || {});
+st.tcolor = st.tcolor || 'sport';
 st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5}, st.tcfg || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
@@ -1473,14 +1486,19 @@ function renderTour() {
   </div>
   ${T.days ? `<h3 class="sub-h">Etappen</h3><div class="scroll"><table class="days"><thead><tr><th>Tag</th><th>bis</th><th class="n">km</th><th class="n">↑ m</th><th class="n">↓ m</th><th class="n">Zeit</th></tr></thead><tbody>${T.days.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.to)}</td><td class="n">${km(d.m1 - d.m0)}</td><td class="n">${d.u ?? '–'}</td><td class="n">${d.d ?? '–'}</td><td class="n">${hm(d.min)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <h3 class="sub-h">Wetter unterwegs</h3><div id="twx" class="wx"><p class="hint">Lade Vorhersage…</p></div>
-  <h3 class="sub-h">Höhenprofil</h3>
-  ${el ? '<div class="fig prof"><svg id="tprof" aria-label="Höhenprofil der Tour"></svg><div class="ptip" id="ptip" hidden></div></div>' : '<p class="hint">Kein Höhenprofil verfügbar.</p>'}
+  <h3 class="sub-h">Profil</h3>
+  <div class="segc" role="group" aria-label="Linie auf der Karte färben nach"><span>Färben nach</span>${[['sport', 'Sportart'], ['surf', 'Belag'], ['way', 'Wegart'], ['grade', 'Steigung']].map(([k, n]) => `<button type="button" data-tc="${k}" aria-pressed="${st.tcolor === k}"${(k === 'surf' || k === 'way') && !T.segs ? ' disabled' : ''}${k === 'grade' && !el ? ' disabled' : ''}>${n}</button>`).join('')}</div>
+  ${el || T.segs ? `<div class="fig prof" style="min-height:${T.segs ? 250 : 190}px"><svg id="tprof" aria-label="Profil der Tour: Höhe${T.segs ? ', Belag und Wegart' : ''}"></svg><div class="ptip" id="ptip" hidden></div></div>
+  <p class="hint" style="margin:6px 0 0">Über das Profil fahren zeigt den Punkt auf der Karte. Ziehen (Maus oder Finger) wählt einen Abschnitt.</p>` : '<p class="hint">Kein Profil verfügbar.</p>'}
+  <div id="tsel"></div>
+  <div id="tleg"></div>
   <h3 class="sub-h">Belag</h3>${bars(r.ways, SURF, surfOf)}
   <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
   <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" data-tact="rev">⇄ Umkehren</button><a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a></div>
   <div class="tbox"></div>
   <p class="hint" style="margin-top:12px">Route: ${esc(r.src)} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
-  if (el) profChart();
+  if (el || T.segs) profChart();
+  colorLegend();
 }
 /* Distanz entlang der Linie ↔ Position; Wegpunkt-Positionen; Etappen */
 function prepTour() {
@@ -1500,8 +1518,10 @@ function prepTour() {
   // Zeit und Höhenmeter je Abschnitt aus dem Profil
   const tAt = m => { if (!T.el) return m / 1000 / tSpeed(T.s, 0) * 60; let acc = 0, t = 0; for (const x of T.el.segs) { if (acc + x.d >= m) return t + (m - acc) / 1000 / tSpeed(T.s, x.g) * 60; acc += x.d; t += x.d / 1000 / tSpeed(T.s, x.g) * 60; } return t; };
   T.tAt = tAt;
+  if (T.r.ways) { const tot = T.r.ways.reduce((a, w) => a + w.d, 0) || 1, k2 = T.r.dist / tot; let m = 0; T.segs = T.r.ways.map(w => { const x = {m0:m, m1:m + w.d * k2, surf:surfOf(w.t), way:wayOf(w.t)}; m = x.m1; return x; }); } else T.segs = null;
   const zAt = m => { if (!T.el) return null; const {pd, pz} = T.el; let i = pd.findIndex(v => v >= m); if (i <= 0) return pz[0]; const f = (m - pd[i-1]) / ((pd[i] - pd[i-1]) || 1); return pz[i-1] + (pz[i] - pz[i-1]) * f; };
   const updown = (m0, m1) => { if (!T.el) return [null, null]; const {pd, pz} = T.el; let u = 0, d = 0, prev = zAt(m0); for (let i = 0; i < pd.length; i++) { if (pd[i] <= m0 || pd[i] >= m1) continue; const dz = pz[i] - prev; if (dz > 0) u += dz; else d -= dz; prev = pz[i]; } const dz = zAt(m1) - prev; if (dz > 0) u += dz; else d -= dz; return [Math.round(u), Math.round(d)]; };
+  T.updown = updown; T.zAt = zAt;
   T.days = ed.length > 2 ? ed.slice(0, -1).map((m0, i) => {
     const m1 = ed[i+1], [u, d] = updown(m0, m1), night = T.V.find(v => v.n && Math.abs(v.m - m1) < 1);
     return {m0, m1, u, d, min:Math.round(tAt(m1) - tAt(m0)), to:i === ed.length - 2 ? (st.tround ? T.A.name : T.B.name) : (night ? night.name : `bei km ${Math.round(m1 / 1000)}`)};
@@ -1523,7 +1543,7 @@ const replanTour = () => { keepView = true; save(); renderTourForm(); $('#tfrm')
 let keepView = false;
 function drawTour() {
   tlayer.clearLayers();
-  const g = T.r.geo; drawLine(tlayer, g, T.s.c, 6, null, T.name);
+  const g = T.r.geo; drawRoute();
   (T.days || []).slice(1).forEach((d, i) => { const p = T.at(d.m0); L.marker(p, {interactive:false, icon:L.divIcon({className:'', iconSize:null, iconAnchor:[-8, 22], html:`<div class="daypin">Tag ${i + 2}</div>`})}).addTo(tlayer); });
   pin(tlayer, T.A, st.tround ? '⟲' : 'A', '', T.s.c, st.tround ? `Start und Ziel ${T.A.name}` : `Start ${T.A.name}`, c => { st.tfrom = c; replanTour(); });
   T.V.forEach((v, i) => {
@@ -1535,6 +1555,74 @@ function drawTour() {
   hoverMk = L.circleMarker([0, 0], {radius:8, color:'#fff', weight:3, fillColor:'#111', fillOpacity:1, interactive:false});
   if (!T.keepView) map.fitBounds(L.latLngBounds(g), {padding:[30, 30]});
 }
+/* ---------- Linie nach Belag / Wegart / Steigung färben ---------- */
+const SURFC = Object.fromEntries(SURF), WAYC = Object.fromEntries(WAYS);
+const GRADES = [[3, '#22c55e', 'bis 3 %'], [6, '#eab308', '3–6 %'], [10, '#f97316', '6–10 %'], [15, '#dc2626', '10–15 %'], [Infinity, '#7f1d1d', 'über 15 %']];
+const gradeC = g => GRADES.find(([lim]) => Math.abs(g) < lim)[1];
+function subGeo(m0, m1) {
+  const g = T.r.geo, out = [T.at(m0)];
+  for (let i = 0; i < g.length; i++) if (T.cum[i] > m0 && T.cum[i] < m1) out.push(g[i]);
+  out.push(T.at(m1)); return out;
+}
+function intervals(mode) {
+  if (mode === 'surf' && T.segs) return T.segs.map(x => ({m0:x.m0, m1:x.m1, c:SURFC[x.surf], n:x.surf}));
+  if (mode === 'way' && T.segs) return T.segs.map(x => ({m0:x.m0, m1:x.m1, c:WAYC[x.way], n:x.way}));
+  if (mode === 'grade' && T.el) {
+    const {pd, pz} = T.el, out = [];
+    for (let i = 1; i < pd.length; i++) { const gr = (pz[i] - pz[i-1]) / ((pd[i] - pd[i-1]) || 1) * 100, c = gradeC(gr); const last = out[out.length - 1];
+      if (last && last.c === c) last.m1 = pd[i]; else out.push({m0:pd[i-1], m1:pd[i], c, n:GRADES.find(([lim]) => Math.abs(gr) < lim)[2]}); }
+    return out;
+  }
+  return null;
+}
+function drawRoute() {
+  if (T.routeLg) tlayer.removeLayer(T.routeLg);
+  const lg = T.routeLg = L.layerGroup().addTo(tlayer), g = T.r.geo, iv = intervals(st.tcolor);
+  if (!iv) { drawLine(lg, g, T.s.c, 6, null, T.name); return; }
+  L.polyline(g, {color:'#fff', weight:12, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(lg);
+  // gleiche Farben zusammenfassen, damit die Linie ruhig bleibt
+  const merged = []; for (const x of iv) { const l2 = merged[merged.length - 1]; if (l2 && l2.c === x.c && Math.abs(l2.m1 - x.m0) < 1) l2.m1 = x.m1; else merged.push({...x}); }
+  merged.forEach(x => L.polyline(subGeo(x.m0, x.m1), {color:x.c, weight:6, opacity:1, lineCap:'butt', lineJoin:'round'}).bindTooltip(`${x.n} · ${km(x.m1 - x.m0)} km`, {sticky:true}).addTo(lg));
+  arrows(lg, g, '#1f2937');
+}
+function colorLegend() {
+  const box = $('#tleg'); if (!box) return;
+  const L3 = st.tcolor === 'surf' ? SURF : st.tcolor === 'way' ? WAYS : st.tcolor === 'grade' ? GRADES.map(([, c, n]) => [n, c]) : null;
+  box.innerHTML = L3 ? `<ul class="leg2 leg3">${L3.map(([n, c]) => `<li style="--c:${c}">${n}</li>`).join('')}</ul>` : '';
+}
+$('#tout').addEventListener('click', e => {
+  const b = e.target.closest('[data-tc]'); if (!b || !T) return;
+  st.tcolor = b.dataset.tc; save();
+  document.querySelectorAll('.segc [data-tc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tc === st.tcolor));
+  drawRoute(); colorLegend(); if (T.redraw) T.redraw();
+});
+/* ---------- Abschnitt (Zuschneiden) ---------- */
+function showSel(m0, m1) {
+  T.sel = [m0, m1];
+  if (T.selLg) tlayer.removeLayer(T.selLg);
+  const sg = subGeo(m0, m1);
+  T.selLg = L.layerGroup().addTo(tlayer);
+  L.polyline(sg, {color:'#facc15', weight:16, opacity:.55, lineCap:'round', lineJoin:'round', interactive:false}).addTo(T.selLg);
+  map.fitBounds(L.latLngBounds(sg), {padding:[40, 40]});
+  const [u, d] = T.updown(m0, m1), mins2 = Math.round(T.tAt(m1) - T.tAt(m0));
+  const part = T.segs ? T.segs.map(x => ({d:Math.max(0, Math.min(m1, x.m1) - Math.max(m0, x.m0)), t:null, surf:x.surf, way:x.way})).filter(x => x.d > 0) : null;
+  const sb = (key, cats) => { if (!part) return ''; const sum = {}; part.forEach(x => sum[x[key]] = (sum[x[key]] || 0) + x.d); const tt = m1 - m0;
+    return `<div class="sbar">${cats.filter(([n]) => sum[n]).map(([n, c]) => `<i style="width:${(sum[n] / tt * 100).toFixed(2)}%;background:${c}" title="${n} ${km(sum[n])} km"></i>`).join('')}</div>`; };
+  $('#tsel').innerHTML = `<div class="selbox"><div class="selh"><b>Abschnitt km ${(m0 / 1000).toFixed(1)} – ${(m1 / 1000).toFixed(1)}</b><button type="button" class="ic" data-selx="1" aria-label="Auswahl aufheben">×</button></div>
+    <div class="stats s4"><div><small>Länge</small><b>${km(m1 - m0)} km</b></div><div><small>Zeit</small><b>${hm(mins2)}</b></div><div><small>Aufstieg</small><b>↑ ${u ?? '–'} m</b></div><div><small>Abstieg</small><b>↓ ${d ?? '–'} m</b></div></div>
+    ${part ? `<small class="lab">Belag</small>${sb('surf', SURF)}<small class="lab">Wegart</small>${sb('way', WAYS)}` : ''}
+    <div class="acts"><button type="button" data-selgpx="1">Abschnitt als GPX</button><button type="button" data-selx="1">Auswahl aufheben</button></div></div>`;
+  if (T.redraw) T.redraw();
+}
+function clearSel() { T.sel = null; if (T.selLg) { tlayer.removeLayer(T.selLg); T.selLg = null; } $('#tsel').innerHTML = ''; if (T.redraw) T.redraw(); map.fitBounds(L.latLngBounds(T.r.geo), {padding:[30, 30]}); }
+$('#tout').addEventListener('click', e => {
+  if (!T) return;
+  if (e.target.closest('[data-selx]')) clearSel();
+  if (e.target.closest('[data-selgpx]') && T.sel) {
+    const [m0, m1] = T.sel; const g = T.r.geo.map((p, i) => [p, i]).filter(([, i]) => T.cum[i] >= m0 && T.cum[i] <= m1).map(([p, i]) => T.r.ele && T.r.ele[i] != null ? [+p[0].toFixed(6), +p[1].toFixed(6), Math.round(T.r.ele[i])] : [+p[0].toFixed(6), +p[1].toFixed(6)]);
+    download(fileName(`${T.name} km ${Math.round(m0 / 1000)}-${Math.round(m1 / 1000)}`) + '.gpx', gpxText(`${T.name} – km ${(m0 / 1000).toFixed(1)} bis ${(m1 / 1000).toFixed(1)}`, [{g}]), 'application/gpx+xml');
+  }
+});
 /* ---------- Wetter (Open-Meteo) ---------- */
 function wmo(c) {
   if (c === 0) return ['Klar', 'sun']; if (c <= 2) return ['Leicht bewölkt', 'psun']; if (c === 3) return ['Bedeckt', 'cloud'];
@@ -1585,34 +1673,65 @@ async function loadWeather() {
 }
 let profRO = null;
 function profChart() {
-  const svg = $('#tprof'), tip = $('#ptip'); const {pd, pz} = T.el;
+  const svg = $('#tprof'), tip = $('#ptip'); const el = T.el, pd = el ? el.pd : null, pz = el ? el.pz : null;
+  const D = T.r.dist || 1;
+  let geom = null, drag = null;
   const draw = () => {
     const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
-    const L0 = 44, R0 = 10, T0 = 12, B0 = 24, w = W - L0 - R0, h = H - T0 - B0;
-    let lo = Math.min(...pz), hi = Math.max(...pz); const padZ = Math.max(20, (hi - lo) * .12); lo -= padZ; hi += padZ;
-    const D = pd[pd.length - 1] || 1, X = d => L0 + d / D * w, Y = z => T0 + (1 - (z - lo) / (hi - lo)) * h;
-    const line = pd.map((d, i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(pz[i]).toFixed(1)}`).join('');
-    const step = [50, 100, 200, 250, 500, 1000].find(x => (hi - lo) / x <= 4) || 1000;
+    const L0 = 46, R0 = 10, T0 = 10, strips = T.segs ? 2 : 0, SH = 15, SG = 6;
+    const h = H - T0 - 22 - strips * (SH + SG), w = W - L0 - R0;
+    const X = d => L0 + d / D * w;
+    let out = '';
+    let lo = 0, hi = 1, Y = () => T0 + h;
+    if (el) {
+      lo = Math.min(...pz); hi = Math.max(...pz); const padZ = Math.max(20, (hi - lo) * .12); lo -= padZ; hi += padZ;
+      Y = z => T0 + (1 - (z - lo) / (hi - lo)) * h;
+      const step = [20, 50, 100, 200, 250, 500, 1000].find(x => (hi - lo) / x <= 4) || 1000;
+      for (let z = Math.ceil(lo / step) * step; z <= hi; z += step) out += `<line x1="${L0}" x2="${W - R0}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L0 - 6}" y="${Y(z) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${z}</text>`;
+      const line = pd.map((d, i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(pz[i]).toFixed(1)}`).join('');
+      if (st.tcolor === 'grade' || st.tcolor === 'surf' || st.tcolor === 'way') {
+        const iv = intervals(st.tcolor) || [];
+        out += iv.map(x => { const ix = pd.map((d, i) => i).filter(i => pd[i] >= x.m0 - 1 && pd[i] <= x.m1 + 1); if (ix.length < 1) return '';
+          const z0 = T.zAt(x.m0), z1 = T.zAt(x.m1);
+          const pts = [[x.m0, z0], ...ix.map(i => [pd[i], pz[i]]), [x.m1, z1]];
+          return `<path d="M${pts.map(([d, z]) => `${X(d).toFixed(1)},${Y(z).toFixed(1)}`).join('L')}L${X(x.m1).toFixed(1)},${T0 + h}L${X(x.m0).toFixed(1)},${T0 + h}Z" fill="${x.c}" fill-opacity=".55"/>`; }).join('');
+      } else out += `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.s.c}" stop-opacity=".45"/><stop offset="1" stop-color="${T.s.c}" stop-opacity=".05"/></linearGradient></defs><path d="${line}L${X(D)},${T0 + h}L${L0},${T0 + h}Z" fill="url(#pg)"/>`;
+      out += `<path d="${line}" fill="none" stroke="${st.tcolor === 'sport' ? T.s.c : '#1f2937'}" stroke-width="2" stroke-linejoin="round"/>`;
+    } else out += `<text x="${L0 + w / 2}" y="${T0 + h / 2}" text-anchor="middle" font-size="12" fill="currentColor" fill-opacity=".6">Kein Höhenprofil verfügbar</text>`;
     const kmStep = [1, 2, 5, 10, 20, 25, 50, 100].find(x => D / 1000 / x <= (W < 520 ? 4 : 8)) || 100;
-    let grid = '';
-    for (let z = Math.ceil(lo / step) * step; z <= hi; z += step) grid += `<line x1="${L0}" x2="${W - R0}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L0 - 6}" y="${Y(z) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${z}</text>`;
-    for (let x = 0; x <= D / 1000 + 1e-9; x += kmStep) grid += `<text x="${X(x * 1000)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${x} km</text>`;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.s.c}" stop-opacity=".45"/><stop offset="1" stop-color="${T.s.c}" stop-opacity=".05"/></linearGradient></defs>${grid}
-      <path d="${line}L${X(D)},${T0 + h}L${L0},${T0 + h}Z" fill="url(#pg)"/><path d="${line}" fill="none" stroke="${T.s.c}" stroke-width="2.2" stroke-linejoin="round"/>
-      <line id="pcur" y1="${T0}" y2="${T0 + h}" stroke="currentColor" stroke-opacity=".5" visibility="hidden"/><circle id="pdot" r="5" fill="${T.s.c}" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
-    svg.onpointermove = ev => {
-      const rc = svg.getBoundingClientRect(); const x = Math.max(0, Math.min(w, ev.clientX - rc.left - L0)); const d = x / w * D;
-      let i = pd.findIndex(v => v >= d); if (i < 0) i = pd.length - 1;
-      const g2 = i > 0 ? (pz[i] - pz[i-1]) / ((pd[i] - pd[i-1]) || 1) * 100 : 0;
-      const cx = X(pd[i]), cy = Y(pz[i]);
-      svg.querySelector('#pcur').setAttribute('x1', cx); svg.querySelector('#pcur').setAttribute('x2', cx); svg.querySelector('#pcur').setAttribute('visibility', 'visible');
-      const pdt = svg.querySelector('#pdot'); pdt.setAttribute('cx', cx); pdt.setAttribute('cy', cy); pdt.setAttribute('visibility', 'visible');
-      tip.hidden = false; tip.textContent = `${(pd[i] / 1000).toFixed(1)} km · ${Math.round(pz[i])} m · ${g2 >= 0 ? '↗' : '↘'} ${Math.abs(g2).toFixed(0)} %`;
-      if (T.at && hoverMk) { hoverMk.setLatLng(T.at(pd[i])); if (!tlayer.hasLayer(hoverMk)) hoverMk.addTo(tlayer); }
-    };
-    svg.onpointerleave = () => { tip.hidden = true; svg.querySelector('#pcur')?.setAttribute('visibility', 'hidden'); svg.querySelector('#pdot')?.setAttribute('visibility', 'hidden'); if (hoverMk) tlayer.removeLayer(hoverMk); };
+    for (let x = 0; x <= D / 1000 + 1e-9; x += kmStep) out += `<text x="${X(x * 1000)}" y="${T0 + h + 15}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${x} km</text>`;
+    if (T.segs) [['surf', 'Belag', SURFC], ['way', 'Weg', WAYC]].forEach(([k, n, C], j) => {
+      const y = T0 + h + 22 + j * (SH + SG);
+      out += `<text x="${L0 - 6}" y="${y + 11}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".7">${n}</text>`;
+      out += T.segs.map(x => `<rect x="${X(x.m0).toFixed(1)}" y="${y}" width="${Math.max(.5, X(x.m1) - X(x.m0)).toFixed(1)}" height="${SH}" fill="${C[x[k]]}"/>`).join('');
+    });
+    const bottom = T0 + h + 22 + strips * (SH + SG) - (strips ? SG : 22);
+    if (T.sel) out += `<rect x="${X(T.sel[0])}" y="${T0}" width="${X(T.sel[1]) - X(T.sel[0])}" height="${bottom - T0}" fill="#facc15" fill-opacity=".28" stroke="#ca8a04" stroke-width="1"/>`;
+    out += `<rect id="pdrag" y="${T0}" height="${bottom - T0}" fill="#facc15" fill-opacity=".3" visibility="hidden"/>`;
+    out += `<line id="pcur" y1="${T0}" y2="${bottom}" stroke="currentColor" stroke-opacity=".55" visibility="hidden"/><circle id="pdot" r="5" fill="${T.s.c}" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+    geom = {L0, w, X, Y};
   };
+  const dAt = ev => { const rc = svg.getBoundingClientRect(); return Math.max(0, Math.min(geom.w, ev.clientX - rc.left - geom.L0)) / geom.w * D; };
+  const hover = m => {
+    const cx = geom.X(m); const z = el ? T.zAt(m) : null;
+    const cur = svg.querySelector('#pcur'); cur.setAttribute('x1', cx); cur.setAttribute('x2', cx); cur.setAttribute('visibility', 'visible');
+    const pdt = svg.querySelector('#pdot'); if (el) { pdt.setAttribute('cx', cx); pdt.setAttribute('cy', geom.Y(z)); pdt.setAttribute('visibility', 'visible'); }
+    let gr = 0; if (el) { const a = Math.max(0, m - 100), b = Math.min(D, m + 100); gr = (T.zAt(b) - T.zAt(a)) / ((b - a) || 1) * 100; }
+    const sg = T.segs ? T.segs.find(x => x.m1 >= m) : null;
+    tip.hidden = false;
+    tip.textContent = [`${(m / 1000).toFixed(1)} km`, el ? `${Math.round(z)} m` : '', el ? `${gr >= 0 ? '↗' : '↘'} ${Math.abs(gr).toFixed(0)} %` : '', sg ? `${sg.surf} · ${sg.way}` : ''].filter(Boolean).join(' · ');
+    if (hoverMk) { hoverMk.setLatLng(T.at(m)); if (!tlayer.hasLayer(hoverMk)) hoverMk.addTo(tlayer); }
+  };
+  svg.onpointerdown = ev => { if (!geom) return; drag = {m:dAt(ev), x:ev.clientX, on:false}; svg.setPointerCapture(ev.pointerId); };
+  svg.onpointermove = ev => {
+    if (!geom) return; const m = dAt(ev); hover(m);
+    if (drag) { if (Math.abs(ev.clientX - drag.x) > 6) drag.on = true;
+      if (drag.on) { const r2 = svg.querySelector('#pdrag'), a = Math.min(drag.m, m), b = Math.max(drag.m, m); r2.setAttribute('x', geom.X(a)); r2.setAttribute('width', geom.X(b) - geom.X(a)); r2.setAttribute('visibility', 'visible'); } }
+  };
+  svg.onpointerup = ev => { if (!drag) return; const m = dAt(ev), d0 = drag; drag = null; if (d0.on) { const a = Math.min(d0.m, m), b = Math.max(d0.m, m); if (b - a > 100) showSel(a, b); else draw(); } };
+  svg.onpointerleave = () => { if (drag) return; tip.hidden = true; svg.querySelector('#pcur')?.setAttribute('visibility', 'hidden'); svg.querySelector('#pdot')?.setAttribute('visibility', 'hidden'); if (hoverMk) tlayer.removeLayer(hoverMk); };
+  T.redraw = draw;
   if (profRO) profRO.disconnect(); profRO = new ResizeObserver(draw); profRO.observe(svg); draw();
 }
 const tourLines = () => [{c:T.s.c, g:simplify(T.r.geo.map((p, i) => T.r.ele && T.r.ele[i] != null ? [p[0], p[1], T.r.ele[i]] : p), 600)}];
