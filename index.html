@@ -1506,7 +1506,7 @@ function prepTour() {
   const cum = [0]; for (let i = 1; i < g.length; i++) cum.push(cum[i-1] + hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}));
   const k = T.r.dist / (cum[cum.length - 1] || 1);
   T.cum = cum.map(v => v * k);
-  T.at = m => { let i = T.cum.findIndex(c => c >= m); if (i <= 0) return g[0]; const f = (m - T.cum[i-1]) / ((T.cum[i] - T.cum[i-1]) || 1); return [g[i-1][0] + (g[i][0] - g[i-1][0]) * f, g[i-1][1] + (g[i][1] - g[i-1][1]) * f]; };
+  T.at = m => { let i = T.cum.findIndex(c => c >= m); if (i < 0) return g[g.length - 1]; if (i === 0) return g[0]; const f = (m - T.cum[i-1]) / ((T.cum[i] - T.cum[i-1]) || 1); return [g[i-1][0] + (g[i][0] - g[i-1][0]) * f, g[i-1][1] + (g[i][1] - g[i-1][1]) * f]; };
   // Wegpunkte der Reihe nach auf der Linie suchen
   let from = 0;
   T.V.forEach(v => { let best = Infinity, bi = from; for (let i = from; i < g.length; i++) { const d = hav(v, {lat:g[i][0], lon:g[i][1]}); if (d < best) { best = d; bi = i; } } v.m = T.cum[bi]; from = bi; });
