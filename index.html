@@ -21,6 +21,7 @@
    TYPE: Inter Tight + Inter. LAYOUT: Formular + Resultate links, Karte rechts; mobil gestapelt. */
 :root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#0e1412);--card:light-dark(#fff,#17201c);--ink:light-dark(#13201a,#e7efe9);--mut:light-dark(#5b6a63,#9aaca3);--line:light-dark(#dbe2dd,#2a3631);--acc:#00463c;--acc2:light-dark(#00463c,#86d6be);--warn:#d23b2b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
 button,input,select{font:inherit;color:inherit}
@@ -29,10 +30,33 @@ button,input,select{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-header{background:var(--acc);color:#fff;padding:calc(22px + env(safe-area-inset-top)) max(3vw,16px,env(safe-area-inset-right)) 20px max(3vw,16px,env(safe-area-inset-left))}
+header{--hb:#00463c;--hi:#fff;--hm:#cfe9df;background:var(--hb);color:var(--hi);padding:calc(14px + env(safe-area-inset-top)) max(3vw,16px,env(safe-area-inset-right)) 18px max(3vw,16px,env(safe-area-inset-left));transition:background .25s}
+header[data-p=touren]{--hb:#4a3423;--hm:#ead9c6}
+header[data-p=routen]{--hb:#e6eee8;--hi:#13201a;--hm:#4b5d55}
+header[data-p=einst]{--hb:#26302c;--hm:#c5d1cb}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.brand{font:700 15px/1 "Inter Tight",sans-serif;letter-spacing:.01em;opacity:.85;margin-right:auto}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:99px;color:var(--hi);text-decoration:none;font-weight:600;font-size:15px;opacity:.8}
+.nav a svg{width:18px;height:18px;flex:none}
+.nav a[aria-current=page]{opacity:1;background:color-mix(in srgb,var(--hi) 16%,transparent)}
+.nav a:hover{opacity:1}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
 header h1{font-size:clamp(26px,3.4vw,38px)}
-header p{margin:6px 0 0;color:#cfe9df;max-width:70ch}
-.app{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-areas:"form map" "res map";gap:0}
+header p{margin:6px 0 0;color:var(--hm);max-width:70ch}
+.hpic{width:min(300px,32vw);height:74px}
+.hpic svg{width:100%;height:100%;display:block}
+@media(max-width:700px){
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:2000;justify-content:space-around;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .nav a{flex-direction:column;gap:2px;min-height:52px;padding:4px 6px;font-size:11px;color:var(--mut);opacity:1;border-radius:10px}
+  .nav a[aria-current=page]{color:var(--acc2);background:color-mix(in srgb,var(--acc2) 12%,transparent)}
+  .nav a svg{width:22px;height:22px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .hpic{display:none}.hd{grid-template-columns:1fr}.top{margin-bottom:6px}
+}
+body.nomap .app{grid-template-columns:minmax(0,760px);grid-template-areas:"form" "res"}
+body.nomap .mapwrap{display:none}
+.app{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"form map" "res map";gap:0;align-items:start}
 .form{grid-area:form;padding:18px max(2vw,16px)}
 .res{grid-area:res;padding:0 max(2vw,16px) 32px}
 .mapwrap{grid-area:map;position:sticky;top:0;height:100vh;border-left:1px solid var(--line)}
@@ -70,6 +94,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0 12px}
 .tabs button{min-height:44px;border:0;background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
 .tabs button[aria-selected=true]{background:var(--acc);color:#fff}
+.hint a{color:var(--acc2);font-weight:600}
 .hint{font-size:14px;color:var(--mut);margin:0 0 12px}
 .pt{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .pt.fix{grid-template-columns:30px minmax(0,1fr)}
@@ -99,25 +124,35 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .mapbusy[hidden],#busy[hidden]{display:none!important}
 .mapbusy{position:absolute;inset:0;z-index:500;display:grid;place-items:center;background:rgba(255,255,255,.35);pointer-events:none}
 .mapbusy .spin{width:46px;height:46px;border-width:5px;background:rgba(255,255,255,.8);border-color:#cfd8d3;border-top-color:#00463c}
-details.set{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
-details.set summary{cursor:pointer;font-weight:600;min-height:32px}
+
 .dep{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:6px;margin-bottom:6px}
 .set table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .set th{text-align:left;font-weight:600;color:var(--mut);padding:4px}
 .set td{padding:3px 4px}
 .set input{min-height:38px;padding:5px 7px;text-align:right}
 .car-h{font-size:15px;margin:14px 0 6px}
+.sec-h{font-size:19px;margin:6px 0 10px}
+.set .sec-h:not(:first-child){margin-top:26px}
 .carset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .carset label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
 .carset .wide{grid-column:1/-1}
 .carset input,.carset select{min-height:40px;font-size:15px;text-align:left}
 </style>
-<header>
-  <h1>Kombi-Reiseplaner</h1>
-  <p>Velo, Trotti, Auto, Taxi und ÖV in einer Reise kombinieren – mit Gefährt-Wechsel unterwegs, echten Fahrplandaten und Karte.</p>
+<header id="head" data-p="unterwegs">
+  <div class="top">
+    <span class="brand">Kombi-Reiseplaner</span>
+    <nav class="nav" id="nav" aria-label="Seiten">
+      <a href="#unterwegs" data-go="unterwegs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6.5"/></svg>Unterwegs</a>
+      <a href="#touren" data-go="touren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 8l4 6 3-4 6 10z"/><path d="M8.5 9.5 10 12"/></svg>Touren</a>
+      <a href="#routen" data-go="routen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Meine Routen</a>
+      <a href="#einst" data-go="einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a>
+    </nav>
+  </div>
+  <div class="hd"><div><h1 id="h-t">Unterwegs</h1><p id="h-s"></p></div><div class="hpic" id="h-pic" aria-hidden="true"></div></div>
 </header>
 <main class="app">
-<form class="form" id="frm" autocomplete="off" novalidate>
+<div class="form">
+<form class="pf" data-p="unterwegs" id="frm" autocomplete="off" novalidate>
   <div class="row f">
     <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
     <button type="button" class="ic neu" id="clear" aria-label="Alles löschen für eine neue Eingabe" title="Alles löschen">Neu</button>
@@ -141,14 +176,45 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
   </div>
   <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit.<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
   <div id="manual" hidden></div>
-  <button class="go" id="go" type="submit">Route berechnen</button>
-  <details class="set"><summary>Einstellungen: Gefährte und Auto</summary>
-    <table><thead><tr><th>Gefährt</th><th>km/h</th><th>max. Min.<br>Zubringer</th><th>Puffer<br>Min.</th></tr></thead><tbody id="cfg"></tbody></table>
-    <h3 class="car-h">Dein Auto</h3>
-    <div class="carset" id="carset"></div>
-    <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz.</p>
-  </details>
+  <button class="go" id="go" type="submit" data-label="Route berechnen">Route berechnen</button>
 </form>
+<form class="pf" data-p="touren" id="tfrm" autocomplete="off" novalidate hidden>
+  <div class="row f">
+    <div class="f ac" style="margin:0"><label for="tfrom">Start</label><input type="text" id="tfrom" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tfrom-r"></div></div>
+    <button type="button" class="ic neu" id="tclear" aria-label="Tour leeren" title="Alles löschen">Neu</button>
+  </div>
+  <label class="chk" style="margin:-2px 0 12px"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label>
+  <div class="row f" id="tto-row">
+    <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
+    <span></span>
+  </div>
+  <div class="f"><span class="lab">Wegpunkte (die Tour führt hindurch)</span><div id="tvia"></div>
+    <button type="button" class="add" id="taddvia">+ Wegpunkt</button></div>
+  <div class="f"><span class="lab">Sportart</span><div class="chips" id="tsport" role="radiogroup" aria-label="Sportart"></div></div>
+  <div class="f"><label for="twhen">Start um</label><input type="datetime-local" id="twhen"></div>
+  <p class="hint">Tipp: Auf die Karte tippen, um Start, Ziel oder Wegpunkte zu setzen.</p>
+  <button class="go" id="tgo" type="submit" data-label="Tour planen">Tour planen</button>
+</form>
+<div class="pf" data-p="routen" hidden>
+  <div class="f"><label for="rq">Suchen</label><input type="text" id="rq" placeholder="Name, Ort oder Sammlung" autocomplete="off"></div>
+  <div class="f"><span class="lab">Sammlungen</span><div class="chips" id="rcoll"></div></div>
+  <p class="hint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
+</div>
+<div class="pf set" data-p="einst" hidden>
+  <h2 class="sec-h">Gefährte</h2>
+  <table><thead><tr><th>Gefährt</th><th>km/h</th><th>max. Min.<br>Zubringer</th><th>Puffer<br>Min.</th></tr></thead><tbody id="cfg"></tbody></table>
+  <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz. Rennvelo, Mountainbike und Wandern (Seite Touren) rechnen mit eigenen Tempi.</p>
+  <h2 class="sec-h">Dein Auto</h2>
+  <div class="carset" id="carset"></div>
+  <h2 class="sec-h">Tempo auf Touren</h2>
+  <div class="carset" id="tcfg"></div>
+  <p class="hint" style="margin-top:8px">Durchschnittstempo in der Ebene. Bergauf und bergab rechnet der Planer mit der Steigung. Velo und E-Bike nutzen die Werte aus der Tabelle oben.</p>
+  <h2 class="sec-h">Deine Daten</h2>
+  <p class="hint">Einstellungen und gespeicherte Routen bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und keinen Server. Mit einer Sicherungsdatei kannst du deine Routen auf ein anderes Gerät übertragen.</p>
+  <div class="acts"><button type="button" id="exp">Routen als Datei sichern</button><label class="filebtn">Routen aus Datei laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+  <p class="hint" id="dstat"></p>
+</div>
+</div>
 
 <style>
 #status{font-size:14px;color:var(--mut);min-height:22px;margin:4px 0 10px}
@@ -156,6 +222,39 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden}
 .back{width:100%;min-height:44px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;text-align:left;padding:0 14px}
 .arr{background:none;border:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.stats small{display:block;font-size:12px;color:var(--mut)}
+.stats b{font:700 19px/1.2 "Inter Tight",sans-serif;white-space:nowrap}
+.ttl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px}
+.sub-h{font-size:15px;margin:18px 0 8px}
+.fig{position:relative}.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+a.filebtn{color:inherit;text-decoration:none}
+.fig.prof{min-height:190px;background:var(--card);border:1px solid var(--line);border-radius:11px;touch-action:none}
+.ptip{position:absolute;top:6px;right:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none}
+.sbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.sbar i{display:block;height:100%}
+.leg2{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:3px 14px;font-size:14px}
+.leg2 li{display:flex;align-items:center;gap:7px}
+.leg2 li::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--c);flex:none}
+.leg2 span{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.via{display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:6px}
+.via .dot{width:22px;height:22px;font-size:12px}
+.chip input[type=radio]{position:absolute;opacity:0;inset:0}
+.chip input[type=radio]:checked+span{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.chip input[type=radio]:checked+span::before{background:var(--c)}
+.chip input[type=radio]:focus-visible+span{outline:3px solid #2bb38f}
+.savebox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:11px}
+.savebox label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.savebox button,.acts .pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.linkbox{display:flex;gap:6px;margin-top:6px}.linkbox input{font-size:14px;min-height:38px}
+.rc{padding:12px 14px}
+.rhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rhead b{font-size:17px}
+.rc .m{font-size:14px;color:var(--mut);margin-top:3px}
+.acts button.danger{background:#d23b2b;color:#fff;border-color:#d23b2b}
+.filebtn{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.savebox{grid-template-columns:1fr}.leg2{grid-template-columns:1fr}}
 .chev{margin-left:auto;color:var(--mut);font-size:15px;padding-left:8px}
 .hide{width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
 .card.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
@@ -184,7 +283,9 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 <section class="res">
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
-  <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div>
+  <div class="pr" data-p="unterwegs"><div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div></div>
+  <div class="pr" data-p="touren" hidden><div id="tout"><div class="empty">Plane eine Tour: Start wählen, Rundtour oder Ziel, Wegpunkte auf der Karte setzen und Sportart wählen.</div></div></div>
+  <div class="pr" data-p="routen" hidden><div id="rlist"></div></div>
   <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM · Velorouten © ASTRA / SchweizMobil. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
@@ -232,6 +333,8 @@ st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0}
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
 const CARDEF = {el:{cons:16.2, price:0.30}, benzin:{cons:6.5, price:1.85}, diesel:{cons:5.5, price:1.95}};
 st.car = Object.assign({name:'Citroën ë-C4 (50 kWh)', type:'el', cons:16.2, bat:46.3, price:0.30}, st.car || {});
+st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tvia = st.tvia || []; st.tsport = st.tsport || 'velo';
+st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5}, st.tcfg || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- Formular ---------- */
@@ -356,11 +459,14 @@ map.on('overlayadd', e => { if (!st.over.includes(e.name)) st.over.push(e.name);
 map.on('overlayremove', e => { st.over = st.over.filter(n => n !== e.name); save(); });
 if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
 map.on('baselayerchange', e => { st.layer = e.name; save(); });
-const layer = L.layerGroup().addTo(map);
+const layer = L.layerGroup().addTo(map), tlayer = L.layerGroup(), rlayer = L.layerGroup();
+const LAYERS = {unterwegs:layer, touren:tlayer, routen:rlayer};
 map.on('click', e => {
   const c = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
   const d = document.createElement('div'); d.className = 'pop';
   const b0 = document.createElement('b'); b0.textContent = c; d.append(b0);
+  if (page === 'touren') { tourMapClick(c, e.latlng, d); return; }
+  if (page !== 'unterwegs') return;
   [['Als Start', () => { st.from = c; $('#from').value = c; }],
    ['Als Ziel', () => { st.to = c; $('#to').value = c; }],
    ['Als Zwischenhalt', () => { addPoint(c, 'halt', e.latlng); setTab('man'); }],
@@ -399,17 +505,19 @@ function status(t, err) {
   if (busyOn && !err) { $('#btxt').textContent = t || 'Berechne…'; return; }
   const s = $('#status'); s.textContent = t || ''; s.className = err ? 'err' : '';
 }
+let busyBtn = null;
 function prog(f) { // f: 0..1 oder null = unbestimmt
   const b = $('#bar');
   if (f == null) { b.classList.add('ind'); b.firstElementChild.style.width = ''; }
   else { pct = Math.max(pct, Math.round(f * 100)); b.classList.remove('ind'); b.firstElementChild.style.width = pct + '%'; }
-  $('#go').innerHTML = `<span class="spin"></span>Berechne…${f == null ? '' : ' ' + pct + '%'}`;
+  if (busyBtn) busyBtn.innerHTML = `<span class="spin"></span>Berechne…${f == null ? '' : ' ' + pct + '%'}`;
 }
-function setBusy(on) {
+function setBusy(on, btn) {
+  if (on) busyBtn = btn || $('#go');
   busyOn = on; pct = 0;
-  $('#busy').hidden = !on; $('#mapbusy').hidden = !on; $('#go').disabled = on;
+  $('#busy').hidden = !on; $('#mapbusy').hidden = !on; if (busyBtn) busyBtn.disabled = on;
   if (on) { status('', false); $('#status').textContent = ''; prog(null); }
-  else $('#go').textContent = 'Route berechnen';
+  else if (busyBtn) { busyBtn.textContent = busyBtn.dataset.label; busyBtn = null; }
 }
 
 async function J(u) {
@@ -507,11 +615,11 @@ function lv95(lat, lon) {
           1200147.07 + 308807.95*f + 3745.25*l*l + 76.63*f*f - 194.56*l*l*f + 119.79*f*f*f];
 }
 /* Höhenprofil von swisstopo: Abschnitte mit Länge und Steigung */
-async function elevation(geo, dist) {
+async function elevation(geo, dist, nMax = 200) {
   if (!geo || geo.length < 2 || dist < 80) return null;
   const step = Math.max(1, Math.ceil(geo.length / 120));
   const pts = geo.filter((_, i) => i % step === 0 || i === geo.length - 1).map(([la, lo]) => lv95(la, lo).map(v => Math.round(v)));
-  const n = Math.min(200, Math.max(10, Math.round(dist / 40)));
+  const n = Math.min(nMax, Math.max(10, Math.round(dist / 40)));
   try {
     const d = await J(`https://api3.geo.admin.ch/rest/services/profile.json?sr=2056&nb_points=${n}&geom=` + encodeURIComponent(JSON.stringify({type:'LineString', coordinates:pts})));
     const z = d.map(x => x.alts?.COMB ?? x.alts?.DTM25 ?? x.alts?.DTM2), ds = d.map(x => x.dist);
@@ -524,7 +632,7 @@ async function elevation(geo, dist) {
     }
     const k = dist / (ds[ds.length-1] || dist); // auf Routenlänge skalieren
     segs.forEach(x => x.d *= k);
-    return {segs, up:Math.round(up), down:Math.round(down)};
+    return {segs, up:Math.round(up), down:Math.round(down), pd:ds.map(v => v * k), pz:z};
   } catch(e) { return null; }
 }
 /* Routing-Server: Auto zuerst über den schnellen OSRM-Server, sonst FOSSGIS; bei Fehler kurz warten und nochmals */
@@ -614,7 +722,9 @@ const HILL = {
   velo:   {up:12, dn:6, mx:2.0, cap:45},
   ebike25:{up:5,  dn:4, mx:1.6, cap:40},
   ebike45:{up:3.5,dn:3, mx:1.4, cap:48},
-  trotti: {up:8,  dn:4, mx:1.5, cap:25}
+  trotti: {up:8,  dn:4, mx:1.5, cap:25},
+  renn:   {up:10, dn:5, mx:2.1, cap:65},
+  mtb:    {up:9,  dn:3, mx:1.7, cap:40}
 };
 function speed(k, v, g) {
   if (k === 'fuss') return Math.min(HILL.fuss.cap, v * Math.exp(-3.5 * Math.abs(g + .05)) / Math.exp(-.175)); // Tobler
@@ -941,7 +1051,7 @@ function detHtml(p, i, auto) {
     if (l.stay) r.push(`<div class="st"><b class="t">${fmt(l.arr)}</b><div><span class="pill lt" style="--c:#64748b">Aufenthalt</span> <span class="w">${l.stay} min in ${esc(l.stayAt)}</span></div></div>`);
   }
   r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span></div></div>`);
-  if (auto) r.push(`<div class="acts"><button type="button" data-take="${i}">Als Etappen übernehmen und anpassen</button></div>`);
+  r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
   return r.join('');
 }
 let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante auf der Karte
@@ -977,6 +1087,32 @@ $('#out').addEventListener('click', e => {
 });
 let lastAuto = true;
 
+/* Linie mit weissem Rand und Richtungspfeilen */
+function drawLine(lg, g, c, w, dash, tip) {
+  L.polyline(g, {color:'#fff', weight:w + 6, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(lg);
+  const pl = L.polyline(g, {color:c, weight:w, opacity:1, lineCap:'round', lineJoin:'round', dashArray:dash}).addTo(lg);
+  if (tip) pl.bindTooltip(tip, {sticky:true});
+  arrows(lg, g, c);
+  return pl;
+}
+function arrows(lg, g, c) {
+  if (g.length < 2) return;
+  const seg = []; let len = 0;
+  for (let k = 1; k < g.length; k++) { const d = hav({lat:g[k-1][0], lon:g[k-1][1]}, {lat:g[k][0], lon:g[k][1]}); seg.push(d); len += d; }
+  const n = Math.max(1, Math.min(12, Math.round(len / 2000)));
+  let k = 0, acc = 0;
+  for (let j = 1; j <= n; j++) {
+    const target = len * (j - .5) / n;
+    while (k < seg.length - 1 && acc + seg[k] < target) { acc += seg[k]; k++; }
+    const f = seg[k] ? (target - acc) / seg[k] : 0, A = g[k], B = g[k+1];
+    const lat = A[0] + (B[0] - A[0]) * f, lon = A[1] + (B[1] - A[1]) * f;
+    const ang = Math.atan2((B[1] - A[1]) * Math.cos(lat * Math.PI / 180), B[0] - A[0]) * 180 / Math.PI;
+    L.marker([lat, lon], {interactive:false, keyboard:false, icon:L.divIcon({className:'arr', iconSize:[22, 22], iconAnchor:[11, 11],
+      html:`<svg viewBox="0 0 22 22" width="22" height="22" style="display:block"><circle cx="11" cy="11" r="10" fill="${c}" stroke="#fff" stroke-width="2"/><path transform="rotate(${ang.toFixed(0)} 11 11)" d="M6.5 13.5 L11 7.5 L15.5 13.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`})}).addTo(lg);
+  }
+}
+const dot = (lg, pt, c, txt) => L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(lg);
+
 let showSeq = 0;
 async function show(p) {
   const my = ++showSeq;
@@ -984,28 +1120,7 @@ async function show(p) {
   if (my !== showSeq) return; // inzwischen andere Variante gewählt
   layer.clearLayers(); const all = [];
   const mk = (pt, c, txt) => { L.circleMarker([pt.lat, pt.lon], {radius:9, color:'#fff', weight:3, fillColor:c, fillOpacity:1}).bindTooltip(txt).addTo(layer); };
-  const line = (g, c, w, dash, tip) => {
-    L.polyline(g, {color:'#fff', weight:w + 6, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(layer);
-    L.polyline(g, {color:c, weight:w, opacity:1, lineCap:'round', lineJoin:'round', dashArray:dash}).bindTooltip(tip, {sticky:true}).addTo(layer);
-    arrows(g, c);
-  };
-  // Richtungspfeile in regelmässigen Abständen entlang der Linie
-  const arrows = (g, c) => {
-    if (g.length < 2) return;
-    const seg = []; let len = 0;
-    for (let k = 1; k < g.length; k++) { const d = hav({lat:g[k-1][0], lon:g[k-1][1]}, {lat:g[k][0], lon:g[k][1]}); seg.push(d); len += d; }
-    const n = Math.max(1, Math.min(10, Math.round(len / 2000)));
-    let k = 0, acc = 0;
-    for (let j = 1; j <= n; j++) {
-      const target = len * (j - .5) / n;
-      while (k < seg.length - 1 && acc + seg[k] < target) { acc += seg[k]; k++; }
-      const f = seg[k] ? (target - acc) / seg[k] : 0, A = g[k], B = g[k+1];
-      const lat = A[0] + (B[0] - A[0]) * f, lon = A[1] + (B[1] - A[1]) * f;
-      const ang = Math.atan2((B[1] - A[1]) * Math.cos(lat * Math.PI / 180), B[0] - A[0]) * 180 / Math.PI;
-      L.marker([lat, lon], {interactive:false, keyboard:false, icon:L.divIcon({className:'arr', iconSize:[22, 22], iconAnchor:[11, 11],
-        html:`<svg viewBox="0 0 22 22" width="22" height="22" style="display:block"><circle cx="11" cy="11" r="10" fill="${c}" stroke="#fff" stroke-width="2"/><path transform="rotate(${ang.toFixed(0)} 11 11)" d="M6.5 13.5 L11 7.5 L15.5 13.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`})}).addTo(layer);
-    }
-  };
+  const line = (g, c, w, dash, tip) => drawLine(layer, g, c, w, dash, tip);
   for (const l of p.legs) {
     if (l.mode === 'oev') {
       for (const s of l.conn.secs) {
@@ -1022,6 +1137,7 @@ async function show(p) {
 
 $('#frm').addEventListener('submit', async e => {
   e.preventDefault();
+  document.querySelectorAll('.sug').forEach(x => { x.hidden = true; });
   if (busyOn) return;
   cur = -1; setBusy(true);
   if (innerWidth < 900) $('#busy').scrollIntoView({behavior:'smooth', block:'center'});
@@ -1036,7 +1152,7 @@ $('#frm').addEventListener('submit', async e => {
     }
     if (st.tab === 'auto') {
       lastAuto = true; plans = await autoPlan(A, B, t0);
-      status(plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` : '');
+      status(plans.length ? `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, sortiert nach Ankunft. Antippen für Details und Karte.` : '');
     } else {
       lastAuto = false;
       if (st.mid.some(x => !x.q.trim())) throw new Error('Bitte alle Zwischenhalte und Wegpunkte ausfüllen oder entfernen.');
@@ -1049,7 +1165,7 @@ $('#frm').addEventListener('submit', async e => {
     prog(1); status('Zeichne Karte…');
     focus = false; cur = plans.length ? 0 : -1; open = lastAuto ? -1 : cur; render(lastAuto); if (cur === 0) await show(plans[0]);
     setBusy(false);
-    status(lastAuto ? (plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` + note : note.trim()) : 'Deine Etappen-Route:');
+    status(lastAuto ? (plans.length ? `${plans.length} ${plans.length === 1 ? 'Variante' : 'Varianten'}, sortiert nach Ankunft. Antippen für Details und Karte.` + note : note.trim()) : 'Deine Etappen-Route:');
   } catch(err) {
     setBusy(false);
     status((err.name === 'TypeError' || err.name === 'AbortError') ? 'Keine Verbindung zu den Fahrplan- oder Routing-Diensten. Internet prüfen und nochmals versuchen.' : err.message, true);
@@ -1058,6 +1174,412 @@ $('#frm').addEventListener('submit', async e => {
 
 renderManual(); setTab(st.tab);
 autocomplete($('#from'), 'from'); autocomplete($('#to'), 'to');
+
+/* ---------- Seiten ---------- */
+/* ---------- Hilfen für Speichern, Teilen, GPX ---------- */
+const simplify = (g, max = 400) => { if (!g || g.length <= max) return g || []; const st2 = g.length / max; const o = []; for (let i = 0; i < g.length; i += st2) o.push(g[Math.floor(i)]); o.push(g[g.length - 1]); return o.map(([a, b, c]) => c != null ? [+a.toFixed(5), +b.toFixed(5), Math.round(c)] : [+a.toFixed(5), +b.toFixed(5)]); };
+const lineLen = g => { let d = 0; for (let i = 1; i < g.length; i++) d += hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}); return d; };
+const xesc = t => String(t).replace(/[<>&"']/g, c => ({'<':'&lt;', '>':'&gt;', '&':'&amp;', '"':'&quot;', "'":'&apos;'}[c]));
+function gpxText(name, lines) {
+  const seg = lines.filter(l => l.g && l.g.length > 1).map(l => '<trkseg>' + l.g.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}</trkpt>`).join('') + '</trkseg>').join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Kombi-Reiseplaner" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${xesc(name)}</name></metadata>\n<trk><name>${xesc(name)}</name>\n${seg}\n</trk>\n</gpx>\n`;
+}
+const fileName = n => (String(n).normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim() || 'Route');
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const enc64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec64 = c => JSON.parse(decodeURIComponent(escape(atob(c.replace(/-/g, '+').replace(/_/g, '/')))));
+const linkUrl = o => `${location.origin}${location.pathname}?r=${enc64(o)}#${o.p === 't' ? 'touren' : 'unterwegs'}`;
+async function share(o, title, box) {
+  const url = linkUrl(o);
+  if (navigator.share) { try { await navigator.share({title, url}); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch(e) {}
+  if (box) {
+    box.innerHTML = `<div class="linkbox"><input type="text" readonly value="${esc(url)}" aria-label="Link zur Route"><button type="button" class="ic" data-copy="1" aria-label="Link kopieren">⧉</button></div><p class="hint">${ok ? 'Link kopiert – zum Beispiel in WhatsApp einfügen.' : 'Link markieren und kopieren.'}</p>`;
+    const inp = box.querySelector('input'); inp.select();
+    box.querySelector('[data-copy]').onclick = async () => { inp.select(); try { await navigator.clipboard.writeText(url); box.querySelector('.hint').textContent = 'Link kopiert.'; } catch(e) {} };
+  }
+}
+/* ---------- Meine Routen (lokal) ---------- */
+const RKEY = 'kombiplaner-routen';
+const loadR = () => { try { return JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch(e) { return []; } };
+const saveR = l => { try { localStorage.setItem(RKEY, JSON.stringify(l)); return true; } catch(e) { status('Speichern fehlgeschlagen – der Speicher des Browsers ist voll oder gesperrt.', true); return false; } };
+const colls = () => [...new Set(loadR().map(x => x.coll).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+function saveBox(box, defName, build) {
+  const cl = colls();
+  box.innerHTML = `<div class="savebox"><label>Name<input type="text" class="sv-n" value="${esc(defName)}"></label>
+    <label>Sammlung (optional)<input type="text" class="sv-c" list="sv-list" placeholder="z.B. Arbeitsweg, Sommer 2027"></label>
+    <datalist id="sv-list">${cl.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <button type="button" class="ic sv-ok" style="width:auto;padding:0 14px;font-size:15px;font-weight:700">Speichern</button></div>`;
+  box.querySelector('.sv-n').focus();
+  box.querySelector('.sv-ok').onclick = async () => {
+    const rec = await build();
+    rec.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    rec.name = box.querySelector('.sv-n').value.trim() || defName; rec.coll = box.querySelector('.sv-c').value.trim(); rec.created = Date.now();
+    const l = loadR(); l.unshift(rec);
+    if (saveR(l)) box.innerHTML = `<p class="hint">Gespeichert als «${esc(rec.name)}». <a href="#routen" data-go="routen">In Meine Routen ansehen</a></p>`;
+  };
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (a && !a.closest('#nav')) { e.preventDefault(); go(a.dataset.go); scrollTo({top:0}); } });
+
+/* Unterwegs: Variante speichern, teilen, GPX */
+async function ensureGeo(p) { await Promise.all(p.legs.filter(l => l.mode !== 'oev' && !l.geo).map(async l => { l.geo = (await route(MODES[l.mode].prof, l.from, l.to)).geo; })); }
+const planLines = p => p.legs.flatMap(l => l.mode === 'oev'
+  ? l.conn.secs.filter(x => x.geo.length > 1).map(x => ({c:x.type === 'oev' ? MODES.oev.c : MODES.fuss.c, g:simplify(x.geo, 150), d:x.type === 'oev' ? null : '1 9'}))
+  : [{c:MODES[l.mode].c, g:simplify(l.geo || [], 300), d:l.mode === 'fuss' ? '1 10' : null}]);
+const planText = p => p.legs.map(l => l.mode === 'oev' ? l.conn.secs.filter(x => x.type === 'oev').map(x => x.label).join(' › ') : MODES[l.mode].n.replace(' (P+R)', '')).join(' › ');
+function planLink(p) {
+  const manual = !lastAuto;
+  return {p:'u', f:st.from, t:st.to, tab:'man', on:st.on, c:st.carry,
+    m:manual ? st.mid : p.legs.slice(0, -1).map(l => ({q:l.to.id ? l.to.name : `${l.to.lat.toFixed(6)}, ${l.to.lon.toFixed(6)}`, t:'halt', stay:l.stay || 0})),
+    l:manual ? st.legs : p.legs.map(l => l.mode)};
+}
+$('#out').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pact]'); if (!b) return;
+  const p = plans[cur]; if (!p) return; const box = b.closest('.det').querySelector('.pbox');
+  if (b.dataset.pact === 'save') saveBox(box, `${st.from} → ${st.to}`.replace(/\s+/g, ' '), async () => {
+    await ensureGeo(p); const lines = planLines(p);
+    return {type:'u', link:planLink(p), lines, sum:{dur:Math.round((p.arr - p.dep) / 60), dist:Math.round(lines.reduce((a, l) => a + lineLen(l.g), 0)), txt:planText(p)}};
+  });
+  if (b.dataset.pact === 'share') share(planLink(p), `Route ${st.from} → ${st.to}`, box);
+  if (b.dataset.pact === 'gpx') { await ensureGeo(p); download(fileName(`${st.from} nach ${st.to}`) + '.gpx', gpxText(`${st.from} → ${st.to}`, planLines(p)), 'application/gpx+xml'); }
+});
+
+/* ---------- Touren ---------- */
+const SPORTS = {
+  velo:   {n:'Velo', k:'velo', br:['trekking'], vb:'Hybrid', c:'#15803d', gm:'bicycling'},
+  ruhig:  {n:'Velo ruhig', k:'velo', br:['safety', 'trekking'], vb:'Hybrid', roads:.1, c:'#0f766e', gm:'bicycling'},
+  renn:   {n:'Rennvelo', k:'renn', br:['fastbike'], vb:'Road', c:'#b91c1c', gm:'bicycling'},
+  ebike:  {n:'E-Bike 25', k:'ebike25', br:['trekking'], vb:'Hybrid', c:'#0e7490', gm:'bicycling'},
+  mtb:    {n:'Mountainbike', k:'mtb', br:['mtb-zossebart', 'trekking'], vb:'Mountain', c:'#9a3412', gm:'bicycling'},
+  wandern:{n:'Wandern', k:'wandern', br:['hiking-mountain', 'shortest'], vt:'pedestrian', c:'#6d28d9', gm:'walking'}
+};
+const tSpeed = (s, g) => s.k === 'wandern' ? speed('fuss', st.tcfg.wandern, g) : speed(s.k, st.cfg[s.k] ? st.cfg[s.k].v : st.tcfg[s.k], g);
+const SURF = [['Asphalt', '#3f4a55'], ['Pflaster', '#8b95a1'], ['Kies/Schotter', '#c9a46a'], ['Naturweg', '#8a6a45'], ['Unbekannt', '#d5dbd8']];
+const WAYS = [['Veloweg', '#16a34a'], ['Nebenstrasse', '#60a5fa'], ['Strasse', '#f59e0b'], ['Hauptstrasse', '#dc2626'], ['Feldweg', '#a16207'], ['Pfad/Trail', '#7c3aed'], ['Andere', '#cbd5e1']];
+function surfOf(t) {
+  const s = t.surface, h = t.highway || '';
+  if (s) {
+    if (/^(asphalt|concrete|paved|chipseal)/.test(s)) return 'Asphalt';
+    if (/paving_stones|sett|cobblestone|unhewn|bricks/.test(s)) return 'Pflaster';
+    if (/compacted|fine_gravel|gravel|pebblestone|shells/.test(s)) return 'Kies/Schotter';
+    return 'Naturweg';
+  }
+  if (/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|cycleway)/.test(h)) return 'Asphalt';
+  if (h === 'track') { const g = t.tracktype; if (g === 'grade1') return 'Asphalt'; if (g === 'grade2' || g === 'grade3') return 'Kies/Schotter'; if (g) return 'Naturweg'; }
+  return 'Unbekannt';
+}
+function wayOf(t) {
+  const h = t.highway || '';
+  if (h === 'cycleway' || (/^(path|footway|track)$/.test(h) && t.bicycle === 'designated')) return 'Veloweg';
+  if (/^(residential|unclassified|living_street|service|pedestrian)$/.test(h)) return 'Nebenstrasse';
+  if (/^(tertiary|secondary)(_link)?$/.test(h)) return 'Strasse';
+  if (/^(primary|trunk|motorway)(_link)?$/.test(h)) return 'Hauptstrasse';
+  if (h === 'track') return 'Feldweg';
+  if (/^(path|footway|bridleway|steps)$/.test(h)) return 'Pfad/Trail';
+  return 'Andere';
+}
+const tagsOf = x => Object.fromEntries(String(x || '').split(' ').map(y => y.split('=')).filter(y => y.length === 2));
+function parseWays(M, total) {
+  if (!Array.isArray(M) || M.length < 2) return null;
+  const h = M[0], iD = h.indexOf('Distance'), iW = h.indexOf('WayTags'); if (iD < 0 || iW < 0) return null;
+  let rows = M.slice(1).map(x => ({d:+x[iD] || 0, t:tagsOf(x[iW])}));
+  if (rows.reduce((a, x) => a + x.d, 0) > total * 1.5) { let pv = 0; rows = rows.map(x => { const d = x.d - pv; pv = x.d; return {...x, d:Math.max(0, d)}; }); }
+  return rows;
+}
+async function brouterTour(pts, s) {
+  for (const prof of s.br) {
+    try {
+      const d = await tfetch(`https://brouter.de/brouter?lonlats=${pts.map(p => p.lon.toFixed(6) + ',' + p.lat.toFixed(6)).join('|')}&profile=${prof}&alternativeidx=0&format=geojson`, 45000);
+      const f = d.features[0], cs = f.geometry.coordinates, dist = +f.properties['track-length'];
+      return {geo:cs.map(c => [c[1], c[0]]), ele:cs.map(c => c[2]), dist, ways:parseWays(f.properties.messages, dist), src:`BRouter, Profil «${prof}»`};
+    } catch(e) {}
+  }
+  return null;
+}
+async function valhallaTour(pts, s) {
+  try {
+    const q = {locations:pts.map(p => ({lat:p.lat, lon:p.lon})), costing:s.vt || 'bicycle'};
+    if (!s.vt) q.costing_options = {bicycle:{bicycle_type:s.vb, ...(s.roads != null ? {use_roads:s.roads} : {})}};
+    const d = await tfetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)), 25000);
+    return {geo:d.trip.legs.flatMap(l => decode6(l.shape)), dist:d.trip.summary.length * 1000, ways:null, src:'Valhalla'};
+  } catch(e) { return null; }
+}
+async function osrmTour(pts, s) {
+  const prof = s.vt === 'pedestrian' ? 'foot' : 'bike'; const geo = []; let dist = 0, est = false;
+  for (let i = 0; i < pts.length - 1; i++) { const r = await route(prof, pts[i], pts[i+1]); geo.push(...r.geo); dist += r.dist; est = est || r.est; }
+  return {geo, dist, ways:null, est, src:est ? 'Schätzung (Luftlinie)' : 'OSRM'};
+}
+function profFromEle(geo, ele, dist) {
+  if (!ele || ele.some(v => v == null)) return null;
+  const pd = [0]; for (let i = 1; i < geo.length; i++) pd.push(pd[i-1] + hav({lat:geo[i-1][0], lon:geo[i-1][1]}, {lat:geo[i][0], lon:geo[i][1]}));
+  const k = dist / (pd[pd.length-1] || dist); const segs = []; let up = 0, down = 0;
+  for (let i = 1; i < geo.length; i++) { const dd = (pd[i] - pd[i-1]) * k, dz = ele[i] - ele[i-1]; if (dd <= 0) continue; segs.push({d:dd, g:Math.max(-.3, Math.min(.3, dz / dd))}); if (dz > 0) up += dz; else down -= dz; }
+  return {segs, up:Math.round(up), down:Math.round(down), pd:pd.map(v => v * k), pz:ele};
+}
+let T = null, tourPts = null, hoverMk = null;
+const tsInit = () => { const d = new Date(); $('#twhen').value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function renderTourForm() {
+  $('#tfrom').value = st.tfrom; $('#tto').value = st.tto; $('#tround').checked = st.tround; $('#tto-row').hidden = st.tround;
+  $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via"><span class="dot">${i + 1}</span><input type="text" data-tv="${i}" value="${esc(v)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button></div>`).join('');
+  $('#tsport').innerHTML = Object.entries(SPORTS).map(([k, s]) => `<label class="chip" style="--c:${s.c}"><input type="radio" name="tsport" value="${k}" ${st.tsport === k ? 'checked' : ''}><span>${s.n}</span></label>`).join('');
+}
+$('#tfrom').addEventListener('input', e => { st.tfrom = e.target.value; save(); });
+$('#tto').addEventListener('input', e => { st.tto = e.target.value; save(); });
+$('#tround').addEventListener('change', e => { st.tround = e.target.checked; $('#tto-row').hidden = st.tround; save(); });
+$('#tsport').addEventListener('change', e => { if (e.target.name === 'tsport') { st.tsport = e.target.value; save(); } });
+$('#tvia').addEventListener('input', e => { const i = e.target.dataset.tv; if (i != null) { st.tvia[+i] = e.target.value; save(); } });
+$('#tvia').addEventListener('click', e => { const i = e.target.dataset.tvdel; if (i != null) { st.tvia.splice(+i, 1); tourPts = null; save(); renderTourForm(); } });
+$('#taddvia').addEventListener('click', () => { st.tvia.push(''); save(); renderTourForm(); $(`[data-tv="${st.tvia.length - 1}"]`)?.focus(); });
+$('#tclear').addEventListener('click', () => {
+  st.tfrom = ''; st.tto = ''; st.tvia = []; st.tround = true; T = null; tourPts = null; tlayer.clearLayers(); save(); renderTourForm(); tsInit();
+  for (const k of ['tfrom', 'tto']) $(`#${k}-r`).textContent = '';
+  $('#tout').innerHTML = '<div class="empty">Plane eine Tour: Start wählen, Rundtour oder Ziel, Wegpunkte auf der Karte setzen und Sportart wählen.</div>'; status(''); $('#tfrom').focus();
+});
+function tourMapClick(c, ll, d) {
+  [['Als Start', () => { st.tfrom = c; }],
+   ['Als Ziel', () => { st.tto = c; st.tround = false; }],
+   ['Als Wegpunkt', () => {
+     const P = {lat:ll.lat, lon:ll.lng}; let at = st.tvia.length;
+     if (tourPts && tourPts.length === st.tvia.length + 2) {
+       let best = Infinity;
+       for (let k = 0; k < tourPts.length - 1; k++) { const x = hav(tourPts[k], P) + hav(P, tourPts[k+1]) - hav(tourPts[k], tourPts[k+1]); if (x < best) { best = x; at = k; } }
+       tourPts.splice(at + 1, 0, P);
+     }
+     st.tvia.splice(at, 0, c);
+   }]
+  ].forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { f(); save(); renderTourForm(); map.closePopup(); }; d.append(b); });
+  L.popup().setLatLng(ll).setContent(d).openOn(map);
+}
+$('#tfrm').addEventListener('submit', async e => {
+  e.preventDefault(); if (busyOn) return;
+  document.querySelectorAll('.sug').forEach(x => { x.hidden = true; });
+  setBusy(true, $('#tgo'));
+  if (innerWidth < 900) $('#busy').scrollIntoView({behavior:'smooth', block:'center'});
+  try {
+    const s = SPORTS[st.tsport] || SPORTS.velo;
+    status('Suche Orte…'); prog(.05);
+    const A = await geocode(st.tfrom);
+    const B = st.tround ? A : await geocode(st.tto);
+    const vq = st.tvia.filter(v => v.trim());
+    const V = await Promise.all(vq.map(geocode));
+    for (const [k, P] of [['tfrom', A], ...(st.tround ? [] : [['tto', B]])]) { const el = $(`#${k}-r`); el.textContent = P.fuzzy ? `→ ${P.name} – ungefährer Treffer, bitte prüfen` : (norm(P.name) !== norm(st[k]) ? `→ ${P.name}` : ''); el.className = 'rs' + (P.fuzzy ? ' warn' : ''); }
+    const pts = [A, ...V, B];
+    if (st.tround && pts.length < 3) throw new Error('Für eine Rundtour bitte mindestens einen Wegpunkt setzen – zum Beispiel auf der Karte antippen.');
+    tourPts = pts.map(p => ({lat:p.lat, lon:p.lon}));
+    status(`Plane ${s.n}-Tour (BRouter)…`); prog(.15);
+    let r = await brouterTour(pts, s);
+    if (!r) { status('BRouter antwortet nicht – versuche Valhalla…'); prog(.45); r = await valhallaTour(pts, s); }
+    if (!r) { status('Versuche OSRM…'); prog(.55); r = await osrmTour(pts, s); }
+    status('Hole Höhenprofil von swisstopo…'); prog(.7);
+    const el = await elevation(r.geo, r.dist, 300) || profFromEle(r.geo, r.ele, r.dist);
+    const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : r.dist / 1000 / tSpeed(s, 0) * 60;
+    const t0 = Math.floor((new Date($('#twhen').value).getTime() || Date.now()) / 1000);
+    T = {s, sk:st.tsport, A, B, V, r, el, min:Math.round(min), t0, name:st.tround ? `Rundtour ab ${A.name}` : `${A.name} → ${B.name}`};
+    prog(1); renderTour(); drawTour();
+    setBusy(false); status('');
+  } catch(err) {
+    setBusy(false);
+    status((err.name === 'TypeError' || err.name === 'AbortError') ? 'Keine Verbindung zu den Routing-Diensten. Internet prüfen und nochmals versuchen.' : err.message, true);
+  } finally { if (busyOn) setBusy(false); }
+});
+function bars(rows, cats, fn) {
+  if (!rows) return '<p class="hint">Belag und Wegarten liefert nur BRouter – der Dienst war gerade nicht erreichbar.</p>';
+  const sum = {}; let tot2 = 0; for (const x of rows) { const c = fn(x.t); sum[c] = (sum[c] || 0) + x.d; tot2 += x.d; }
+  const L2 = cats.filter(([n]) => sum[n] > 0).map(([n, c]) => [n, c, sum[n]]);
+  return `<div class="sbar" role="img" aria-label="${L2.map(([n, , m]) => `${n} ${Math.round(m / tot2 * 100)} %`).join(', ')}">${L2.map(([n, c, m]) => `<i style="width:${(m / tot2 * 100).toFixed(2)}%;background:${c}" title="${n}"></i>`).join('')}</div>
+    <ul class="leg2">${L2.map(([n, c, m]) => `<li style="--c:${c}">${n}<span>${km(m)} km · ${Math.round(m / tot2 * 100)} %</span></li>`).join('')}</ul>`;
+}
+const hm = m => `${Math.floor(m / 60)}:${p2(m % 60)} h`;
+const tourLink = () => ({p:'t', f:st.tfrom, t:st.tto, r:st.tround, v:st.tvia, s:st.tsport});
+function renderTour() {
+  const {s, r, el, min, t0} = T;
+  const maxZ = el ? Math.round(Math.max(...el.pz)) : null;
+  const gmUrl = `https://www.google.com/maps/dir/?api=1&origin=${T.A.lat},${T.A.lon}&destination=${T.B.lat},${T.B.lon}${T.V.length ? '&waypoints=' + T.V.slice(0, 9).map(p => `${p.lat},${p.lon}`).join('|') : ''}&travelmode=${s.gm}`;
+  $('#tout').innerHTML = `<div class="ttl"><span class="pill" style="--c:${s.c}">${s.n}</span><b>${esc(T.name)}</b></div>
+  <div class="stats">
+    <div><small>Distanz</small><b>${km(r.dist)} km</b></div>
+    <div><small>Zeit (geschätzt)</small><b>${hm(min)}</b></div>
+    <div><small>Ankunft</small><b>${fmt(t0 + min * 60)}</b></div>
+    <div><small>Aufstieg</small><b>↑ ${el ? el.up : '–'} m</b></div>
+    <div><small>Abstieg</small><b>↓ ${el ? el.down : '–'} m</b></div>
+    <div><small>Höchster Punkt</small><b>${maxZ != null ? maxZ + ' m' : '–'}</b></div>
+  </div>
+  <h3 class="sub-h">Höhenprofil</h3>
+  ${el ? '<div class="fig prof"><svg id="tprof" aria-label="Höhenprofil der Tour"></svg><div class="ptip" id="ptip" hidden></div></div>' : '<p class="hint">Kein Höhenprofil verfügbar.</p>'}
+  <h3 class="sub-h">Belag</h3>${bars(r.ways, SURF, surfOf)}
+  <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
+  <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a></div>
+  <div class="tbox"></div>
+  <p class="hint" style="margin-top:12px">Route: ${esc(r.src)} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
+  if (el) profChart();
+}
+function drawTour() {
+  tlayer.clearLayers();
+  const g = T.r.geo; drawLine(tlayer, g, T.s.c, 6, null, T.name);
+  dot(tlayer, T.A, T.s.c, `Start ${T.A.name}`);
+  T.V.forEach((p, i) => dot(tlayer, p, '#fff', `Wegpunkt ${i + 1}: ${p.name}`));
+  if (!st.tround) dot(tlayer, T.B, '#111', `Ziel ${T.B.name}`);
+  hoverMk = L.circleMarker([0, 0], {radius:8, color:'#fff', weight:3, fillColor:'#111', fillOpacity:1, interactive:false});
+  map.fitBounds(L.latLngBounds(g), {padding:[30, 30]});
+  // Position auf der Linie für eine Distanz (für das Höhenprofil)
+  const cum = [0]; for (let i = 1; i < g.length; i++) cum.push(cum[i-1] + hav({lat:g[i-1][0], lon:g[i-1][1]}, {lat:g[i][0], lon:g[i][1]}));
+  const k = T.r.dist / (cum[cum.length - 1] || 1);
+  T.at = m => { const x = m / k; let i = cum.findIndex(c => c >= x); if (i <= 0) return g[0]; const f = (x - cum[i-1]) / ((cum[i] - cum[i-1]) || 1); return [g[i-1][0] + (g[i][0] - g[i-1][0]) * f, g[i-1][1] + (g[i][1] - g[i-1][1]) * f]; };
+}
+let profRO = null;
+function profChart() {
+  const svg = $('#tprof'), tip = $('#ptip'); const {pd, pz} = T.el;
+  const draw = () => {
+    const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+    const L0 = 44, R0 = 10, T0 = 12, B0 = 24, w = W - L0 - R0, h = H - T0 - B0;
+    let lo = Math.min(...pz), hi = Math.max(...pz); const padZ = Math.max(20, (hi - lo) * .12); lo -= padZ; hi += padZ;
+    const D = pd[pd.length - 1] || 1, X = d => L0 + d / D * w, Y = z => T0 + (1 - (z - lo) / (hi - lo)) * h;
+    const line = pd.map((d, i) => `${i ? 'L' : 'M'}${X(d).toFixed(1)},${Y(pz[i]).toFixed(1)}`).join('');
+    const step = [50, 100, 200, 250, 500, 1000].find(x => (hi - lo) / x <= 4) || 1000;
+    const kmStep = [1, 2, 5, 10, 20, 25, 50, 100].find(x => D / 1000 / x <= (W < 520 ? 4 : 8)) || 100;
+    let grid = '';
+    for (let z = Math.ceil(lo / step) * step; z <= hi; z += step) grid += `<line x1="${L0}" x2="${W - R0}" y1="${Y(z)}" y2="${Y(z)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L0 - 6}" y="${Y(z) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${z}</text>`;
+    for (let x = 0; x <= D / 1000 + 1e-9; x += kmStep) grid += `<text x="${X(x * 1000)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${x} km</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = `<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.s.c}" stop-opacity=".45"/><stop offset="1" stop-color="${T.s.c}" stop-opacity=".05"/></linearGradient></defs>${grid}
+      <path d="${line}L${X(D)},${T0 + h}L${L0},${T0 + h}Z" fill="url(#pg)"/><path d="${line}" fill="none" stroke="${T.s.c}" stroke-width="2.2" stroke-linejoin="round"/>
+      <line id="pcur" y1="${T0}" y2="${T0 + h}" stroke="currentColor" stroke-opacity=".5" visibility="hidden"/><circle id="pdot" r="5" fill="${T.s.c}" stroke="#fff" stroke-width="2" visibility="hidden"/>`;
+    svg.onpointermove = ev => {
+      const rc = svg.getBoundingClientRect(); const x = Math.max(0, Math.min(w, ev.clientX - rc.left - L0)); const d = x / w * D;
+      let i = pd.findIndex(v => v >= d); if (i < 0) i = pd.length - 1;
+      const g2 = i > 0 ? (pz[i] - pz[i-1]) / ((pd[i] - pd[i-1]) || 1) * 100 : 0;
+      const cx = X(pd[i]), cy = Y(pz[i]);
+      svg.querySelector('#pcur').setAttribute('x1', cx); svg.querySelector('#pcur').setAttribute('x2', cx); svg.querySelector('#pcur').setAttribute('visibility', 'visible');
+      const pdt = svg.querySelector('#pdot'); pdt.setAttribute('cx', cx); pdt.setAttribute('cy', cy); pdt.setAttribute('visibility', 'visible');
+      tip.hidden = false; tip.textContent = `${(pd[i] / 1000).toFixed(1)} km · ${Math.round(pz[i])} m · ${g2 >= 0 ? '↗' : '↘'} ${Math.abs(g2).toFixed(0)} %`;
+      if (T.at && hoverMk) { hoverMk.setLatLng(T.at(pd[i])); if (!tlayer.hasLayer(hoverMk)) hoverMk.addTo(tlayer); }
+    };
+    svg.onpointerleave = () => { tip.hidden = true; svg.querySelector('#pcur')?.setAttribute('visibility', 'hidden'); svg.querySelector('#pdot')?.setAttribute('visibility', 'hidden'); if (hoverMk) tlayer.removeLayer(hoverMk); };
+  };
+  if (profRO) profRO.disconnect(); profRO = new ResizeObserver(draw); profRO.observe(svg); draw();
+}
+const tourLines = () => [{c:T.s.c, g:simplify(T.r.geo.map((p, i) => T.r.ele && T.r.ele[i] != null ? [p[0], p[1], T.r.ele[i]] : p), 600)}];
+$('#tout').addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]'); if (!b || !T) return; const box = $('#tout .tbox');
+  if (b.dataset.tact === 'save') saveBox(box, `${T.name} (${T.s.n})`, async () => ({type:'t', link:tourLink(), lines:tourLines(), sum:{dur:T.min, dist:Math.round(T.r.dist), up:T.el ? T.el.up : null, down:T.el ? T.el.down : null, txt:T.s.n}}));
+  if (b.dataset.tact === 'share') share(tourLink(), T.name, box);
+  if (b.dataset.tact === 'gpx') download(fileName(T.name) + '.gpx', gpxText(`${T.name} (${T.s.n})`, [{g:T.r.geo.map((p, i) => T.r.ele && T.r.ele[i] != null ? [+p[0].toFixed(6), +p[1].toFixed(6), Math.round(T.r.ele[i])] : [+p[0].toFixed(6), +p[1].toFixed(6)])}]), 'application/gpx+xml');
+});
+autocomplete($('#tfrom'), 'tfrom'); autocomplete($('#tto'), 'tto');
+renderTourForm(); tsInit();
+
+/* ---------- Seite Meine Routen ---------- */
+let rFilter = '', rSel = null;
+function renderRoutes() {
+  const all = loadR(), q = norm($('#rq').value || '');
+  const cl = colls();
+  $('#rcoll').innerHTML = ['', ...cl].map(c => `<label class="chip" style="--c:#00463c"><input type="radio" name="rcoll" value="${esc(c)}" ${rFilter === c ? 'checked' : ''}><span>${c ? esc(c) : 'Alle'}</span></label>`).join('') + (cl.length ? '' : '<span class="hint">Noch keine Sammlungen – beim Speichern eine Sammlung angeben.</span>');
+  const l = all.filter(x => (!rFilter || x.coll === rFilter) && (!q || norm(x.name + ' ' + (x.coll || '') + ' ' + (x.sum?.txt || '')).includes(q)));
+  if (!all.length) { $('#rlist').innerHTML = '<div class="empty">Noch keine Routen gespeichert. Auf den Seiten Unterwegs und Touren gibt es bei jedem Resultat den Knopf «Speichern».</div>'; return; }
+  $('#rlist').innerHTML = (l.length ? '' : '<div class="empty">Keine Route passt zur Suche.</div>') + l.map(x => {
+    const d = new Date(x.created), sm = x.sum || {};
+    const info = [x.type === 't' ? sm.txt : sm.txt, sm.dist ? km(sm.dist) + ' km' : '', sm.dur ? hm(sm.dur) : '', sm.up != null ? `↑ ${sm.up} m` : ''].filter(Boolean).join(' · ');
+    return `<article class="card rc${rSel === x.id ? ' on' : ''}" data-id="${esc(x.id)}">
+      <div class="rhead"><span class="pill lt" style="--c:${x.type === 't' ? '#9a3412' : '#00463c'}">${x.type === 't' ? 'Tour' : 'Unterwegs'}</span><b>${esc(x.name)}</b></div>
+      <div class="m">${x.coll ? esc(x.coll) + ' · ' : ''}gespeichert ${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}</div>
+      <div class="m">${esc(info)}</div>
+      <div class="acts"><button type="button" data-r="map">Auf Karte</button><button type="button" class="pri" data-r="open">Öffnen</button><button type="button" data-r="share">Teilen</button><button type="button" data-r="gpx">GPX</button><button type="button" data-r="edit">Bearbeiten</button><button type="button" data-r="del">Löschen</button></div>
+      <div class="rbox"></div></article>`;
+  }).join('');
+}
+$('#rq').addEventListener('input', renderRoutes);
+$('#rcoll').addEventListener('change', e => { if (e.target.name === 'rcoll') { rFilter = e.target.value; renderRoutes(); } });
+function applyLink(o) {
+  if (o.p === 't') {
+    Object.assign(st, {tfrom:o.f || '', tto:o.t || '', tround:o.r !== false, tvia:o.v || [], tsport:SPORTS[o.s] ? o.s : 'velo'});
+    save(); renderTourForm(); tsInit(); go('touren'); $('#tfrm').requestSubmit();
+  } else {
+    Object.assign(st, {from:o.f || '', to:o.t || '', mid:(o.m || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x), legs:o.l || ['velo'], tab:o.tab || 'man'});
+    if (o.on) st.on = Object.assign({}, st.on, o.on, {fuss:true}); if (o.c != null) st.carry = o.c;
+    if (st.legs.length !== st.mid.length + 1) { st.mid = []; st.legs = [st.legs[0] || 'velo']; }
+    save(); $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry;
+    document.querySelectorAll('#modes input').forEach(i => { i.checked = !!st.on[i.dataset.m]; });
+    renderManual(); setTab(st.tab); go('unterwegs'); $('#frm').requestSubmit();
+  }
+}
+$('#rlist').addEventListener('click', async e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const card = b.closest('.rc'), id = card.dataset.id, all = loadR(), x = all.find(y => y.id === id); if (!x) return;
+  const box = card.querySelector('.rbox'), a = b.dataset.r;
+  if (a === 'map') {
+    rSel = id; rlayer.clearLayers(); const pts = [];
+    x.lines.forEach(l => { if (l.g.length > 1) { drawLine(rlayer, l.g.map(p => [p[0], p[1]]), l.c, 6, l.d || null, x.name); pts.push(...l.g.map(p => [p[0], p[1]])); } });
+    if (pts.length) { dot(rlayer, {lat:pts[0][0], lon:pts[0][1]}, x.lines[0].c, 'Start'); dot(rlayer, {lat:pts[pts.length-1][0], lon:pts[pts.length-1][1]}, '#111', 'Ziel'); map.fitBounds(L.latLngBounds(pts), {padding:[30, 30]}); }
+    document.querySelectorAll('.rc').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+    if (innerWidth < 900) $('.mapwrap').scrollIntoView({behavior:'smooth'});
+  }
+  if (a === 'open') applyLink(x.link);
+  if (a === 'share') share(x.link, x.name, box);
+  if (a === 'gpx') download(fileName(x.name) + '.gpx', gpxText(x.name, x.lines), 'application/gpx+xml');
+  if (a === 'edit') {
+    box.innerHTML = `<div class="savebox"><label>Name<input type="text" class="ed-n" value="${esc(x.name)}"></label><label>Sammlung<input type="text" class="ed-c" list="ed-list" value="${esc(x.coll || '')}"></label><datalist id="ed-list">${colls().map(c => `<option value="${esc(c)}">`).join('')}</datalist><button type="button" class="ic ed-ok" style="width:auto;padding:0 14px;font-size:15px;font-weight:700">Übernehmen</button></div>`;
+    box.querySelector('.ed-ok').onclick = () => { x.name = box.querySelector('.ed-n').value.trim() || x.name; x.coll = box.querySelector('.ed-c').value.trim(); saveR(all); renderRoutes(); };
+  }
+  if (a === 'del') {
+    if (!b.classList.contains('danger')) { b.classList.add('danger'); b.textContent = 'Wirklich löschen?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('danger'); b.textContent = 'Löschen'; } }, 4000); return; }
+    saveR(all.filter(y => y.id !== id)); if (rSel === id) { rSel = null; rlayer.clearLayers(); } renderRoutes();
+  }
+});
+/* Einstellungen: Tempo Touren, Sicherung */
+function renderTcfg() {
+  $('#tcfg').innerHTML = [['renn', 'Rennvelo km/h'], ['mtb', 'Mountainbike km/h'], ['wandern', 'Wandern km/h']].map(([k, n]) => `<label>${n}<input type="number" step="0.5" min="1" data-tc="${k}" value="${st.tcfg[k]}"></label>`).join('');
+}
+$('#tcfg').addEventListener('change', e => { const k = e.target.dataset.tc; const v = parseFloat(e.target.value); if (k && v > 0) { st.tcfg[k] = v; save(); } });
+renderTcfg();
+const dstat = () => { const n = loadR().length; $('#dstat').textContent = `${n} gespeicherte Route${n === 1 ? '' : 'n'} in diesem Browser.`; };
+dstat();
+$('#exp').addEventListener('click', () => { const d = new Date(); download(`Kombi-Reiseplaner Routen ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.json`, JSON.stringify({app:'kombi-reiseplaner', v:1, routes:loadR()}, null, 1), 'application/json'); });
+$('#imp').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); const inc = Array.isArray(d) ? d : d.routes; if (!Array.isArray(inc)) throw 0;
+    const l = loadR(), ids = new Set(l.map(x => x.id)); let n = 0;
+    for (const x of inc) if (x && x.id && x.lines && x.link && !ids.has(x.id)) { l.push(x); n++; }
+    saveR(l); $('#dstat').textContent = `${n} Route${n === 1 ? '' : 'n'} geladen.`; setTimeout(dstat, 4000);
+  } catch(err) { $('#dstat').textContent = 'Diese Datei ist keine Sicherung des Kombi-Reiseplaners.'; }
+  e.target.value = '';
+});
+
+const PAGES = {
+  unterwegs:{t:'Unterwegs', s:'Velo, Trotti, Auto, Taxi und ÖV in einer Reise kombinieren – mit Gefährt-Wechsel unterwegs, echten Fahrplandaten und Karte.',
+    pic:`<svg viewBox="0 0 300 74"><path d="M14 56 C60 56 70 20 120 22 S180 52 214 44 S262 18 288 18" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/><path d="M14 56 C60 56 70 20 120 22" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/><path d="M120 22 C160 23 180 52 214 44" fill="none" stroke="#ff6b5f" stroke-width="5" stroke-linecap="round"/><path d="M214 44 C240 38 262 18 288 18" fill="none" stroke="#e6f5c8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><g fill="#00463c" stroke="#fff" stroke-width="3"><circle cx="14" cy="56" r="7"/><circle cx="120" cy="22" r="7"/><circle cx="214" cy="44" r="7"/><circle cx="288" cy="18" r="7" fill="#fff"/></g></svg>`},
+  touren:{t:'Touren', s:'Velo- und Wandertouren nach Sportart – mit Höhenprofil, Belag, Wegarten und GPX für Garmin, Wahoo oder Komoot.',
+    pic:`<svg viewBox="0 0 300 74"><path d="M0 74 L46 30 L72 48 L118 8 L160 44 L188 26 L232 56 L262 36 L300 60 V74Z" fill="#ead9c6" fill-opacity=".22"/><path d="M0 74 L60 50 L96 60 L140 34 L180 58 L220 44 L260 62 L300 52 V74Z" fill="#ead9c6" fill-opacity=".35"/><path d="M8 66 C40 60 52 40 80 44 S118 16 140 22 S190 50 214 46 S262 32 292 40" fill="none" stroke="#f6c177" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="8" cy="66" r="5" fill="#f6c177"/><circle cx="292" cy="40" r="5" fill="#fff"/></svg>`},
+  routen:{t:'Meine Routen', s:'Gespeicherte Routen und Sammlungen auf diesem Gerät – öffnen, teilen oder als GPX herunterladen.',
+    pic:`<svg viewBox="0 0 300 74"><g fill="#fff" stroke="#9fb7aa" stroke-width="1.5"><rect x="150" y="8" width="130" height="34" rx="8"/><rect x="130" y="22" width="130" height="34" rx="8"/><rect x="110" y="36" width="130" height="34" rx="8"/></g><path d="M124 56 C150 46 170 62 196 50 S226 48 230 46" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/><path d="M252 36 h14 v24 l-7 -5 l-7 5z" fill="#00463c"/></svg>`},
+  einst:{t:'Einstellungen', s:'Tempo, Puffer und Reichweite der Gefährte, dein Auto und deine gespeicherten Daten.',
+    pic:`<svg viewBox="0 0 300 74"><g stroke="#c5d1cb" stroke-width="4" stroke-linecap="round"><path d="M110 18h170M110 38h170M110 58h170"/></g><g fill="#26302c" stroke="#fff" stroke-width="3"><circle cx="160" cy="18" r="8"/><circle cx="240" cy="38" r="8"/><circle cx="190" cy="58" r="8"/></g></svg>`}
+};
+let page = 'unterwegs';
+function go(p, push) {
+  if (!PAGES[p]) p = 'unterwegs';
+  page = p; st.page = p; save();
+  document.querySelectorAll('.pf,.pr').forEach(el => { el.hidden = el.dataset.p !== p; });
+  document.querySelectorAll('#nav a').forEach(a => { if (a.dataset.go === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const h = $('#head'); h.dataset.p = p; $('#h-t').textContent = PAGES[p].t; $('#h-s').textContent = PAGES[p].s; $('#h-pic').innerHTML = PAGES[p].pic;
+  document.title = PAGES[p].t + ' · Kombi-Reiseplaner';
+  document.body.classList.toggle('nomap', p === 'einst');
+  for (const [k, lg] of Object.entries(LAYERS)) { if (k === p) lg.addTo(map); else map.removeLayer(lg); }
+  map.closePopup();
+  if (!busyOn) status('');
+  if (push !== false && location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
+  setTimeout(() => map.invalidateSize(), 50);
+  if (p === 'routen') renderRoutes();
+  if (p === 'einst') dstat();
+}
+$('#nav').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); go(a.dataset.go); scrollTo({top:0}); });
+addEventListener('hashchange', () => go(location.hash.slice(1), false));
+go(location.hash.slice(1) || st.page || 'unterwegs', false);
+/* geteilter Link: ?r=… */
+try { const q = new URLSearchParams(location.search).get('r'); if (q) { const o = dec64(q); history.replaceState(null, '', location.pathname + location.hash); applyLink(o); } } catch(e) { status('Der geteilte Link ist ungültig oder unvollständig.', true); }
 }
 </script>
 </body>
