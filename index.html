@@ -184,7 +184,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
   <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div>
-  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
+  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM · Velorouten © ASTRA / SchweizMobil. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
@@ -340,9 +340,19 @@ const BASE = {
   'Landeskarte': swiss,
   'Landeskarte grau': L.tileLayer(wmts('ch.swisstopo.pixelkarte-grau'), {maxZoom:19, maxNativeZoom:18, attribution:'© swisstopo'}),
   'Luftbild': L.tileLayer(wmts('ch.swisstopo.swissimage'), {maxZoom:20, maxNativeZoom:19, attribution:'© swisstopo'}),
-  'Strassenkarte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'})
+  'Strassenkarte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'}),
+  'Velokarte (CyclOSM)': L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {subdomains:'abc', maxZoom:20, attribution:'© OpenStreetMap-Mitwirkende, CyclOSM'})
 };
-L.control.layers(BASE).addTo(map);
+const wmtsPng = id => `https://wmts.geo.admin.ch/1.0.0/${id}/default/current/3857/{z}/{x}/{y}.png`;
+const OVER = {
+  'Velorouten SchweizMobil': L.tileLayer(wmtsPng('ch.astra.veloland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'}),
+  'Mountainbike-Routen': L.tileLayer(wmtsPng('ch.astra.mountainbikeland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'})
+};
+L.control.layers(BASE, OVER).addTo(map);
+st.over = st.over || [];
+st.over.forEach(n => OVER[n] && OVER[n].addTo(map));
+map.on('overlayadd', e => { if (!st.over.includes(e.name)) st.over.push(e.name); save(); });
+map.on('overlayremove', e => { st.over = st.over.filter(n => n !== e.name); save(); });
 if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
 map.on('baselayerchange', e => { st.layer = e.name; save(); });
 const layer = L.layerGroup().addTo(map);
