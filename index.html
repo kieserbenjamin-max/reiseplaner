@@ -75,6 +75,17 @@ body.nomap .mapwrap{display:none}
 .sug{position:fixed;z-index:3000;max-width:calc(100vw - 16px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);overflow:hidden}
 .sug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:15px}
 .sug button:last-child{border-bottom:0}
+.sugr{display:flex;border-bottom:1px solid var(--line)}.sugr:last-child{border-bottom:0}
+.sugr button[data-i]{flex:1;border-bottom:0!important}
+.sug .star{width:44px!important;flex:none;justify-content:center!important;font-size:19px;color:var(--mut);border-left:1px solid var(--line)!important}
+.sug .star.on{color:#d97706}
+.sugh{padding:7px 12px 4px;font-size:12px;font-weight:600;color:var(--mut)}
+.favl{display:grid;gap:6px}
+.favr{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,150px) 44px;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:6px 8px}
+.favr .star{min-height:36px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mut)}.favr .star.on{color:#d97706}
+.favr .fn{font-size:14px;overflow:hidden;text-overflow:ellipsis}.favr .fn small{display:block;color:var(--mut);font-size:12px}
+.favr input{min-height:38px;font-size:15px;padding:4px 8px;text-align:left}
+@media(max-width:600px){.favr{grid-template-columns:36px minmax(0,1fr) 44px}.favr input{grid-column:2/3}}
 .msearch input{width:min(300px,62vw);min-height:40px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .sug button:hover,.sug button:focus-visible,.sug button.act{background:var(--bg)}
 .sug small{color:var(--mut);font-size:12px;white-space:nowrap}
@@ -213,6 +224,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <h2 class="sec-h">Tempo auf Touren</h2>
   <div class="carset" id="tcfg"></div>
   <p class="hint" style="margin-top:8px">Durchschnittstempo in der Ebene. Bergauf und bergab rechnet der Planer mit der Steigung. Velo und E-Bike nutzen die Werte aus der Tabelle oben.</p>
+  <h2 class="sec-h">Favoriten</h2>
+  <p class="hint">Orte, die du oft brauchst, und Orte mit ★. Sie erscheinen in jedem Ortsfeld, sobald du hineintippst. Gib ihnen einen Namen wie «Zuhause» oder «Arbeit» – dann findet die Suche sie auch darüber.</p>
+  <div class="favl" id="favl"></div>
   <h2 class="sec-h">Deine Daten</h2>
   <p class="hint">Einstellungen und gespeicherte Routen bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und keinen Server. Mit einer Sicherungsdatei kannst du deine Routen auf ein anderes Gerät übertragen.</p>
   <div class="acts"><button type="button" id="exp">Routen als Datei sichern</button><label class="filebtn">Routen aus Datei laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -619,10 +633,39 @@ async function geocode(q) {
 }
 /* Vorschläge beim Tippen */
 /* Vorschläge beim Tippen – für jedes Feld mit data-ac (eine gemeinsame Liste, auch für später erzeugte Felder) */
+/* Favoriten: häufig benutzte und markierte Orte (lokal) */
+const FKEY = 'kombiplaner-favs';
+let favs = (() => { try { return JSON.parse(localStorage.getItem(FKEY) || '{}'); } catch(e) { return {}; } })();
+const saveF = () => { try { localStorage.setItem(FKEY, JSON.stringify(favs)); } catch(e) {} };
+const isCoord = q => /^-?\d{1,2}\.\d+\s*[,;\s]\s*-?\d{1,3}\.\d+$/.test(String(q).trim());
+function favUse(P) {
+  if (!P || !P.name || isCoord(P.name)) return;
+  const f = favs[P.name] || (favs[P.name] = {name:P.name, lat:P.lat, lon:P.lon, id:P.id || null, n:0, star:false, label:''});
+  f.n++; f.last = Date.now(); f.lat = P.lat; f.lon = P.lon;
+  const all = Object.values(favs); if (all.length > 150) { all.filter(x => !x.star).sort((a, b) => (a.n - b.n) || (a.last - b.last)).slice(0, all.length - 150).forEach(x => delete favs[x.name]); }
+  saveF();
+}
+const favRank = (a, b) => (b.star - a.star) || (b.n - a.n) || ((b.last || 0) - (a.last || 0));
+function favMatch(q) {
+  const all = Object.values(favs);
+  if (!q) return all.filter(f => f.star || f.n >= 2).sort(favRank).slice(0, 7);
+  const nq = norm(q); return all.filter(f => norm((f.label || '') + ' ' + f.name).includes(nq)).sort(favRank).slice(0, 4);
+}
+const favItem = f => ({name:f.name, lat:f.lat, lon:f.lon, id:f.id, label:f.label, fav:true, kind:f.star ? 'Favorit' : 'Häufig'});
+
+/* Vorschläge beim Tippen – für jedes Feld mit data-ac (eine gemeinsame Liste, auch für später erzeugte Felder) */
 const SUG = document.createElement('div'); SUG.className = 'sug'; SUG.hidden = true; SUG.setAttribute('role', 'listbox'); document.body.append(SUG);
 let sugInp = null, sugTm = null, sugSeq = 0, sugAct = -1;
-function placeSug() { if (!sugInp || SUG.hidden) return; const rc = sugInp.getBoundingClientRect(); SUG.style.left = rc.left + 'px'; SUG.style.top = (rc.bottom + 4) + 'px'; SUG.style.width = Math.max(rc.width, 240) + 'px'; }
+function placeSug() { if (!sugInp || SUG.hidden) return; const rc = sugInp.getBoundingClientRect(); SUG.style.left = rc.left + 'px'; SUG.style.top = (rc.bottom + 4) + 'px'; SUG.style.width = Math.max(rc.width, 260) + 'px'; }
 function sugHide() { SUG.hidden = true; sugAct = -1; }
+function sugShow(inp, items, head) {
+  SUG._items = items; sugInp = inp; sugAct = -1;
+  SUG.innerHTML = (head ? `<div class="sugh">${head}</div>` : '') + items.map((it, i) => {
+    const on = favs[it.name] && favs[it.name].star;
+    return `<div class="sugr"><button type="button" role="option" data-i="${i}"><span>${it.label ? `<b>${esc(it.label)}</b> · ` : ''}${esc(it.name)}</span><small>${it.kind}</small></button><button type="button" class="star${on ? ' on' : ''}" data-star="${i}" aria-label="${on ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}" title="${on ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}">${on ? '★' : '☆'}</button></div>`;
+  }).join('');
+  SUG.hidden = !items.length; placeSug();
+}
 function sugPick(i) {
   const it = SUG._items && SUG._items[i]; if (!it || !sugInp) return;
   picks[it.name] = {name:it.name, lat:it.lat, lon:it.lon, id:it.id || null};
@@ -631,33 +674,44 @@ function sugPick(i) {
   sugHide(); save();
   if (inp.dataset.acGo != null) mapSearchGo(it);
 }
+function favsFor(inp) { const q = inp.value.trim(); const f = favMatch(q.length < 3 ? '' : q); if (q.length < 3 && f.length) sugShow(inp, (q ? f.filter(x => norm((x.label || '') + ' ' + x.name).includes(norm(q))) : f).map(favItem), 'Favoriten und häufige Orte'); else if (q.length < 3) sugHide(); }
+document.addEventListener('focusin', e => { const inp = e.target; if (inp.matches && inp.matches('[data-ac]') && inp.value.trim().length < 3) favsFor(inp); });
 document.addEventListener('input', e => {
   const inp = e.target; if (!inp.matches || !inp.matches('[data-ac]')) return;
   if (inp._pick) { inp._pick = false; return; }
   const rl = inp.id && document.getElementById(inp.id + '-r'); if (rl) rl.textContent = '';
   clearTimeout(sugTm); const q = inp.value.trim();
-  if (q.length < 3 || /^-?\d{1,2}\.\d+/.test(q)) { sugHide(); return; }
+  if (isCoord(q)) { sugHide(); return; }
+  if (q.length < 3) { favsFor(inp); return; }
+  const F = favMatch(q).map(favItem);
+  if (F.length) sugShow(inp, F);
   sugTm = setTimeout(async () => {
     const my = ++sugSeq;
     const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
     if (my !== sugSeq || document.activeElement !== inp) return;
     const S = sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'}));
     const G = (ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}));
-    const items = (/\d/.test(q) ? [...G, ...S] : [...S, ...G]).filter((x, i, a) => a.findIndex(y => y.name === x.name) === i).slice(0, 7);
-    SUG._items = items; sugInp = inp; sugAct = -1;
-    SUG.innerHTML = items.map((it, i) => `<button type="button" role="option" data-i="${i}"><span>${esc(it.name)}</span><small>${it.kind}</small></button>`).join('');
-    SUG.hidden = !items.length; placeSug();
+    const items = [...F, ...(/\d/.test(q) ? [...G, ...S] : [...S, ...G])].filter((x, i, a) => a.findIndex(y => y.name === x.name) === i).slice(0, 8);
+    sugShow(inp, items);
   }, 250);
 });
 document.addEventListener('keydown', e => {
   if (SUG.hidden || e.target !== sugInp) return;
   const n = SUG._items.length;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugAct = (sugAct + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; SUG.querySelectorAll('button').forEach((b, i) => b.classList.toggle('act', i === sugAct)); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugAct = (sugAct + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; SUG.querySelectorAll('[data-i]').forEach((b, i) => b.classList.toggle('act', i === sugAct)); }
   else if (e.key === 'Enter' && sugAct >= 0) { e.preventDefault(); sugPick(sugAct); }
   else if (e.key === 'Escape') sugHide();
 });
 SUG.addEventListener('mousedown', e => e.preventDefault());
-SUG.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) sugPick(+b.dataset.i); });
+SUG.addEventListener('click', e => {
+  const st2 = e.target.closest('[data-star]');
+  if (st2) {
+    const it = SUG._items[+st2.dataset.star]; const f = favs[it.name] || (favs[it.name] = {name:it.name, lat:it.lat, lon:it.lon, id:it.id || null, n:0, star:false, label:''});
+    f.star = !f.star; if (!f.star && !f.n) delete favs[it.name]; saveF();
+    st2.classList.toggle('on', f.star); st2.textContent = f.star ? '★' : '☆'; if (typeof renderFavs === 'function') renderFavs(); return;
+  }
+  const b = e.target.closest('[data-i]'); if (b) sugPick(+b.dataset.i);
+});
 document.addEventListener('focusout', e => { if (e.target === sugInp) setTimeout(sugHide, 150); });
 addEventListener('scroll', placeSug, true); addEventListener('resize', placeSug);
 async function nearStations(p) {
@@ -1209,6 +1263,7 @@ $('#frm').addEventListener('submit', async e => {
     const t0 = Math.floor((new Date($('#when').value).getTime() || Date.now()) / 1000);
     status('Suche Orte…'); prog(.03);
     const A = await geocode(st.from), B = await geocode(st.to);
+    favUse(A); favUse(B);
     for (const [k, P] of [['from', A], ['to', B]]) {
       const el = $(`#${k}-r`);
       el.textContent = P.fuzzy ? `→ ${P.name} – ungefährer Treffer, bitte prüfen oder Vorschlag wählen` : (norm(P.name) !== norm(st[k]) ? `→ ${P.name}` : '');
@@ -1221,7 +1276,7 @@ $('#frm').addEventListener('submit', async e => {
       lastAuto = false;
       if (st.mid.some(x => !x.q.trim())) throw new Error('Bitte alle Zwischenhalte und Wegpunkte ausfüllen oder entfernen.');
       const mids = (await Promise.all(st.mid.map(m => geocode(m.q)))).map((g, i) => ({...g, t:st.mid[i].t, stay:st.mid[i].t === 'weg' ? 0 : (st.mid[i].stay || 0)}));
-      lastPts = [A, ...mids, B].map(x => ({lat:x.lat, lon:x.lon}));
+      lastPts = [A, ...mids, B].map(x => ({lat:x.lat, lon:x.lon})); mids.forEach(favUse);
       plans = [await manualPlan([A, ...mids, B], st.legs, t0)];
       status('Deine Etappen-Route:');
     }
@@ -1443,6 +1498,7 @@ $('#tfrm').addEventListener('submit', async e => {
     const V = (await Promise.all(vq.map(v => geocode(v.q)))).map((g, i) => ({...g, n:!!vq[i].n, si:st.tvia.indexOf(vq[i])}));
     for (const [k, P] of [['tfrom', A], ...(st.tround ? [] : [['tto', B]])]) { const el = $(`#${k}-r`); el.textContent = P.fuzzy ? `→ ${P.name} – ungefährer Treffer, bitte prüfen` : (norm(P.name) !== norm(st[k]) ? `→ ${P.name}` : ''); el.className = 'rs' + (P.fuzzy ? ' warn' : ''); }
     const pts = [A, ...V, B];
+    favUse(A); if (!st.tround) favUse(B); V.forEach(favUse);
     if (st.tround && pts.length < 3) throw new Error('Für eine Rundtour bitte mindestens einen Wegpunkt setzen – zum Beispiel auf der Karte antippen.');
     tourPts = pts.map(p => ({lat:p.lat, lon:p.lon}));
     status(`Plane ${s.n}-Tour (BRouter)…`); prog(.15);
@@ -1812,15 +1868,31 @@ function renderTcfg() {
 }
 $('#tcfg').addEventListener('change', e => { const k = e.target.dataset.tc; const v = parseFloat(e.target.value); if (k && v > 0) { st.tcfg[k] = v; save(); } });
 renderTcfg();
+function renderFavs() {
+  const box = $('#favl'); if (!box) return;
+  const all = Object.values(favs).filter(f => f.star || f.n >= 2).sort(favRank);
+  box.innerHTML = all.length ? all.map(f => `<div class="favr" data-fn="${esc(f.name)}"><button type="button" class="star${f.star ? ' on' : ''}" data-fstar="1" aria-label="${f.star ? 'Aus Favoriten entfernen' : 'Als Favorit merken'}">${f.star ? '★' : '☆'}</button>
+    <div class="fn">${esc(f.name)}<small>${f.n ? `${f.n}× benutzt` : 'Favorit'}</small></div>
+    <input type="text" data-flabel="1" value="${esc(f.label || '')}" placeholder="Name, z.B. Zuhause" aria-label="Name für ${esc(f.name)}">
+    <button type="button" class="ic" data-fdel="1" aria-label="Entfernen">×</button></div>`).join('') : '<p class="hint">Noch keine Favoriten. Sie entstehen von selbst, wenn du Orte mehrmals brauchst – oder mit ☆ in den Vorschlägen.</p>';
+}
+$('#favl').addEventListener('click', e => {
+  const row = e.target.closest('[data-fn]'); if (!row) return; const f = favs[row.dataset.fn]; if (!f) return;
+  if (e.target.closest('[data-fstar]')) { f.star = !f.star; saveF(); renderFavs(); }
+  if (e.target.closest('[data-fdel]')) { delete favs[f.name]; saveF(); renderFavs(); }
+});
+$('#favl').addEventListener('change', e => { const row = e.target.closest('[data-fn]'); if (row && e.target.dataset.flabel != null && favs[row.dataset.fn]) { favs[row.dataset.fn].label = e.target.value.trim(); saveF(); } });
+renderFavs();
 const dstat = () => { const n = loadR().length; $('#dstat').textContent = `${n} gespeicherte Route${n === 1 ? '' : 'n'} in diesem Browser.`; };
 dstat();
-$('#exp').addEventListener('click', () => { const d = new Date(); download(`Kombi-Reiseplaner Routen ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.json`, JSON.stringify({app:'kombi-reiseplaner', v:1, routes:loadR()}, null, 1), 'application/json'); });
+$('#exp').addEventListener('click', () => { const d = new Date(); download(`Kombi-Reiseplaner Routen ${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}.json`, JSON.stringify({app:'kombi-reiseplaner', v:1, routes:loadR(), favs}, null, 1), 'application/json'); });
 $('#imp').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const d = JSON.parse(await f.text()); const inc = Array.isArray(d) ? d : d.routes; if (!Array.isArray(inc)) throw 0;
     const l = loadR(), ids = new Set(l.map(x => x.id)); let n = 0;
     for (const x of inc) if (x && x.id && x.lines && x.link && !ids.has(x.id)) { l.push(x); n++; }
+    if (d.favs && typeof d.favs === 'object') { for (const [k, f] of Object.entries(d.favs)) if (!favs[k] && f && f.lat != null) favs[k] = f; saveF(); renderFavs(); }
     saveR(l); $('#dstat').textContent = `${n} Route${n === 1 ? '' : 'n'} geladen.`; setTimeout(dstat, 4000);
   } catch(err) { $('#dstat').textContent = 'Diese Datei ist keine Sicherung des Kombi-Reiseplaners.'; }
   e.target.value = '';
@@ -1851,7 +1923,7 @@ function go(p, push) {
   if (push !== false && location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
   setTimeout(() => map.invalidateSize(), 50);
   if (p === 'routen') renderRoutes();
-  if (p === 'einst') dstat();
+  if (p === 'einst') { dstat(); renderFavs(); }
 }
 $('#nav').addEventListener('click', e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); go(a.dataset.go); scrollTo({top:0}); });
 addEventListener('hashchange', () => go(location.hash.slice(1), false));
