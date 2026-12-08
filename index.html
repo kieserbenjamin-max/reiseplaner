@@ -990,7 +990,7 @@ async function shareNear(P, tol = 350) {
     if (ff ? (a.available === false || a.vehicle_status_disabled || a.vehicle_status_reserved) : !(a.station_status_renting !== false && a.station_status_num_vehicle_available > 0)) continue;
     const types = [...new Set([].concat(a.vehicle_type || []).filter(t => SMTYPE[t]))]; if (!types.length) continue;
     const pt = {lat:g.y, lon:g.x};
-    out.push({...pt, d:Math.round(hav(P, pt)), ff, pid:a.provider_id, prov:a.provider_name || a.provider_id, name:a.station_name || '', n:ff ? 1 : a.station_status_num_vehicle_available,
+    out.push({...pt, d:Math.round(hav(P, pt)), ff, pid:a.provider_id, prov:provName(a.provider_name, a.provider_id), name:a.station_name || '', n:ff ? 1 : a.station_status_num_vehicle_available,
       type:types.map(t => SMTYPE[t]).join(', '), ios:a.provider_apps_ios_store_uri || '', android:a.provider_apps_android_store_uri || ''});
   }
   return out.sort((a, b) => a.d - b.d)[0] || null;
@@ -1003,6 +1003,9 @@ async function shareBack(off, Q) {
   return r || null;
 }
 /* Minuten zu Fuss zum Fahrzeug bzw. von der Rückgabestation (Luftlinie × 1.3, 4.8 km/h) */
+const SMMIN = 600; // kürzere Strecken lohnen das Ausleihen nicht
+/* kurzer Anbietername: «Lime City partners from …» → «Lime» */
+const provName = (n, id) => { n = String(n || id || 'Sharing'); return /::| from |partner/i.test(n) || n.length > 16 ? (n.split(/[\s_-]/)[0] || id) : n; };
 const smWalk = d => Math.ceil(d * 1.3 / 80);
 const appLink = o => /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? o.ios : o.android || o.ios;
 
@@ -1067,7 +1070,7 @@ async function autoPlan(A, B, t0, an = false) {
   for (const k of on) {
     if (k === 'auto') continue; // Auto (P+R) nur bis zum Bahnhof
     const r = dr[MODES[k].prof], m = mins(k, r), sh = {};
-    if (k === 'share') { if (!offA || !backB) continue; m.buf += smWalk(offA.d) + smWalk(backB.d); sh.share = offA; sh.back = backB; }
+    if (k === 'share') { if (!offA || !backB || r.dist < SMMIN) continue; m.buf += smWalk(offA.d) + smWalk(backB.d); sh.share = offA; sh.back = backB; }
     const t = tot(m);
     if (t > 150 && k !== 'autod') continue;
     const d0 = an ? t0 - t*60 : t0;
@@ -1126,7 +1129,7 @@ async function autoPlan(A, B, t0, an = false) {
     if (st.on.share) {
       // Sharing nur, wo ein freies Fahrzeug steht und die Rückgabe am anderen Ende möglich ist
       status('Prüfe Sharing-Fahrzeuge bei den Haltestellen…'); prog(.42);
-      const mark = (arr, i, off, back) => { arr[i] = off && back && isFinite(tot(arr[i] || NONE)) ? {...arr[i], buf:arr[i].buf + smWalk(off.d) + smWalk(back.d), share:off, back} : NONE; };
+      const mark = (arr, i, off, back) => { arr[i] = off && back && isFinite(tot(arr[i] || NONE)) && arr[i].dist >= SMMIN ? {...arr[i], buf:arr[i].buf + smWalk(off.d) + smWalk(back.d), share:off, back} : NONE; };
       acc.share = acc.share || []; egr.share = egr.share || [];
       await Promise.all([
         ...starts.map(async (x, i) => mark(acc.share, i, offA, offA && await shareBack(offA, x))),
@@ -1312,7 +1315,8 @@ function rtHtml(p) {
   const r = p.rt; if (!r || (!r.max && !r.risk.length)) return '';
   const t = [];
   if (r.risk.length) t.push(`⚠ Anschluss in ${esc(r.risk[0].at)} ${r.risk[0].miss ? 'wohl verpasst' : 'knapp'}`);
-  if (r.arrDl) t.push(`an ca. ${fmt(p.arr + r.arrDl * 60)} (+${r.arrDl}′)`);
+  if (r.risk.some(x => x.miss)) t.push('spätere Verbindung prüfen');
+  else if (r.arrDl) t.push(`an ca. ${fmt(p.arr + r.arrDl * 60)} (+${r.arrDl}′)`);
   else if (!r.risk.length) t.push(`ÖV bis +${r.max}′ verspätet`);
   return `<span class="rt">${t.join(' · ')}</span>`;
 }
@@ -1360,9 +1364,10 @@ function tbarHtml(p, T0, T1) {
   const add = (a, b, c, cls, t) => { if (a != null && b > a) seg.push(`<i class="${cls}" style="left:${((a - T0) / W * 100).toFixed(2)}%;width:${Math.max(.8, (b - a) / W * 100).toFixed(2)}%;--c:${c}" title="${esc(t)}"></i>`); };
   for (const l of p.legs) {
     if (l.mode === 'oev') {
+      let t = l.dep;
       for (const s of l.conn.secs) {
-        if (s.type === 'oev') add(s.dep, s.arr, MODES.oev.c, '', `${s.label} ${fmt(s.dep)}–${fmt(s.arr)}`);
-        else if (s.dep && s.min) add(s.dep, s.dep + s.min * 60, MODES.fuss.c, 'lt', 'Umsteigeweg');
+        if (s.type === 'oev') { add(s.dep, s.arr, MODES.oev.c, '', `${s.label} ${fmt(s.dep)}–${fmt(s.arr)}`); t = s.arr || t; }
+        else if (s.min) { const a = s.dep || t; add(a, a + s.min * 60, MODES.fuss.c, 'lt', `Fussweg ${s.min} min`); t = a + s.min * 60; }
       }
     } else {
       add(l.dep, l.dep + l.move * 60, MODES[l.mode].c, '', `${MODES[l.mode].n} ${l.move} min`);
