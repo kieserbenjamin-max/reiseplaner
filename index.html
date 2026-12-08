@@ -155,6 +155,8 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 #status.err{color:var(--warn);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:13px;margin-bottom:10px;overflow:hidden}
 .back{width:100%;min-height:44px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-weight:600;font-size:15px;text-align:left;padding:0 14px}
+.chev{margin-left:auto;color:var(--mut);font-size:15px;padding-left:8px}
+.hide{width:100%;min-height:44px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600;font-size:14px}
 .card.on{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
 .sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:13px 15px;cursor:pointer;width:100%;text-align:left;border:0;background:none}
 .tm{font-family:"Inter Tight",sans-serif;font-size:22px;font-weight:700;white-space:nowrap}
@@ -251,7 +253,7 @@ $('#to').addEventListener('input', e => { st.to = e.target.value; save(); render
 $('#clear').addEventListener('click', () => {
   st.from = ''; st.to = ''; st.mid = []; st.legs = [st.legs[0] || 'velo']; lastPts = null;
   for (const k of ['from', 'to']) { $('#' + k).value = ''; $(`#${k}-r`).textContent = ''; }
-  plans = []; cur = -1; focus = false; layer.clearLayers();
+  plans = []; cur = -1; open = -1; focus = false; layer.clearLayers();
   $('#out').innerHTML = '<div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div>';
   status(''); $('#when').value = nowLocal(); save(); renderManual(); $('#from').focus();
 });
@@ -879,7 +881,7 @@ function detHtml(p, i, auto) {
   if (auto) r.push(`<div class="acts"><button type="button" data-take="${i}">Als Etappen übernehmen und anpassen</button></div>`);
   return r.join('');
 }
-let focus = false;
+let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante auf der Karte
 function render(auto) {
   if (!plans.length) { $('#out').innerHTML = '<div class="empty">Keine passende Kombination gefunden. Mehr Gefährte aktivieren oder die max. Zubringer-Minuten erhöhen.</div>'; return; }
   const back = focus && plans.length > 1 ? `<button type="button" class="back" data-back="1">← Alle ${plans.length} Varianten</button>` : '';
@@ -887,9 +889,9 @@ function render(auto) {
     if (focus && i !== cur) return '';
     const d = Math.round((p.arr - p.dep) / 60), ch = Math.max(0, p.segs - 1);
     const carKm = p.legs.filter(l => l.mode === 'auto' || l.mode === 'autod').reduce((a, l) => a + l.dist, 0);
-    return `<article class="card${i === cur ? ' on' : ''}"><button type="button" class="sum" data-i="${i}" aria-expanded="${i === cur}">
+    return `<article class="card${i === cur ? ' on' : ''}"><button type="button" class="sum" data-i="${i}" aria-expanded="${i === open}">
       <span class="tm">${fmt(p.dep)} – ${fmt(p.arr)}</span><span class="du">${d >= 60 ? `${Math.floor(d/60)} h ${d%60}` : d} min<small>${ch} Wechsel</small>${carKm ? `<small>${esc(energyShort(carKm))}</small>` : ''}</span>
-      <span class="seq">${seqHtml(p)}</span></button>${i === cur ? `<div class="det">${detHtml(p, i, auto)}</div>` : ''}</article>`;
+      <span class="seq">${seqHtml(p)}<span class="chev" aria-hidden="true">${i === open ? '▴' : '▾'}</span></span></button>${i === open ? `<div class="det">${detHtml(p, i, auto)}<button type="button" class="hide" data-hide="1">▴ Details ausblenden</button></div>` : ''}</article>`;
   }).join('');
 }
 $('#out').addEventListener('click', e => {
@@ -902,11 +904,11 @@ $('#out').addEventListener('click', e => {
     status('Übernommen – jetzt Wechselpunkte oder Gefährte anpassen und neu berechnen.');
     return;
   }
-  if (e.target.closest('[data-back]')) { focus = false; render(lastAuto); return; }
+  if (e.target.closest('[data-back]') || e.target.closest('[data-hide]')) { focus = false; open = -1; render(lastAuto); return; }
   if (s) {
     const i = +s.dataset.i;
-    if (focus && cur === i) { focus = false; render(lastAuto); return; }
-    cur = i; focus = true; render(lastAuto); show(plans[cur]);
+    if (open === i) { focus = false; open = -1; render(lastAuto); return; } // zuklappen
+    cur = i; open = i; focus = true; render(lastAuto); show(plans[cur]);
     $('#out').scrollIntoView({behavior:'smooth', block:'start'});
   }
 });
@@ -964,7 +966,7 @@ $('#frm').addEventListener('submit', async e => {
     }
     plans.forEach(p => p.dest = B.name);
     prog(1); status('Zeichne Karte…');
-    focus = false; cur = plans.length ? 0 : -1; render(lastAuto); if (cur === 0) await show(plans[0]);
+    focus = false; cur = plans.length ? 0 : -1; open = lastAuto ? -1 : cur; render(lastAuto); if (cur === 0) await show(plans[0]);
     setBusy(false);
     status(lastAuto ? (plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` + note : note.trim()) : 'Deine Etappen-Route:');
   } catch(err) {
