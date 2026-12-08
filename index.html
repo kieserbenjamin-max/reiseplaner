@@ -43,6 +43,7 @@ header p{margin:6px 0 0;color:#cfe9df;max-width:70ch}
 .f label,.lab{font-size:13px;font-weight:600;color:var(--mut)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:start}
 .row>.ic{margin-top:26px}
+.ic.neu{font-size:14px;font-weight:700;color:var(--acc2)}
 .form{position:relative;z-index:1200}
 .ac{position:relative}
 .rs{font-size:13px;color:var(--mut);min-height:0}
@@ -74,6 +75,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .pt.fix{grid-template-columns:30px minmax(0,1fr)}
 .pt .nm{padding:9px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.pt.mp{grid-template-columns:30px minmax(0,1fr) 44px}
+.pto{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pto select{width:auto;min-height:38px;padding:4px 8px;font-size:14px}
+.stay{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.stay input{width:72px;min-height:38px;padding:4px 8px;text-align:right}
+.pt.weg .dot{background:none;border:2px solid var(--acc2);color:var(--acc2)}
 .leg{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0}
 .leg::before{content:"";justify-self:center;width:3px;height:44px;border-radius:2px;background:var(--lc,#999)}
 .add{min-height:44px;padding:0 12px;border:1px dashed var(--line);border-radius:9px;background:none;cursor:pointer;font-size:14px;color:var(--acc2);white-space:nowrap}
@@ -98,6 +105,11 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 .set th{text-align:left;font-weight:600;color:var(--mut);padding:4px}
 .set td{padding:3px 4px}
 .set input{min-height:38px;padding:5px 7px;text-align:right}
+.car-h{font-size:15px;margin:14px 0 6px}
+.carset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.carset label{display:grid;gap:3px;font-size:13px;color:var(--mut)}
+.carset .wide{grid-column:1/-1}
+.carset input,.carset select{min-height:40px;font-size:15px;text-align:left}
 </style>
 <header>
   <h1>Kombi-Reiseplaner</h1>
@@ -107,7 +119,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 <form class="form" id="frm" autocomplete="off" novalidate>
   <div class="row f">
     <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
-    <span></span>
+    <button type="button" class="ic neu" id="clear" aria-label="Alles löschen für eine neue Eingabe" title="Alles löschen">Neu</button>
   </div>
   <div class="row f">
     <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
@@ -126,11 +138,13 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
     <button type="button" role="tab" id="t-auto" aria-selected="true">Automatisch vergleichen</button>
     <button type="button" role="tab" id="t-man" aria-selected="false">Etappen selbst festlegen</button>
   </div>
-  <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit.</p>
+  <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit.<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
   <div id="manual" hidden></div>
   <button class="go" id="go" type="submit">Route berechnen</button>
-  <details class="set"><summary>Einstellungen pro Gefährt</summary>
+  <details class="set"><summary>Einstellungen: Gefährte und Auto</summary>
     <table><thead><tr><th>Gefährt</th><th>km/h</th><th>max. Min.<br>Zubringer</th><th>Puffer<br>Min.</th></tr></thead><tbody id="cfg"></tbody></table>
+    <h3 class="car-h">Dein Auto</h3>
+    <div class="carset" id="carset"></div>
     <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz.</p>
   </details>
 </form>
@@ -166,7 +180,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
 <section class="res">
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
-  <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel oder Wechselpunkt zu setzen.</div></div>
+  <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div>
   <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap, CARTO. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
@@ -210,7 +224,10 @@ st = Object.assign(structuredClone(DEF), st || {});
 st.on = Object.assign({}, DEF.on, st.on); st.on.fuss = true;
 for (const k of IND) st.cfg[k] = Object.assign({}, DEF.cfg[k], st.cfg?.[k]);
 st.legs = st.legs.map(k => MODES[k] ? k : 'velo'); if (!Array.isArray(st.depots)) st.depots = [];
+st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x);
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
+const CARDEF = {el:{cons:16.2, price:0.30}, benzin:{cons:6.5, price:1.85}, diesel:{cons:5.5, price:1.95}};
+st.car = Object.assign({name:'Citroën ë-C4 (50 kWh)', type:'el', cons:16.2, bat:46.3, price:0.30}, st.car || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- Formular ---------- */
@@ -230,6 +247,13 @@ $('#adddep').addEventListener('click', () => { st.depots.push({place:'', mode:'v
 renderDepots();
 $('#from').addEventListener('input', e => { st.from = e.target.value; save(); renderManual(); });
 $('#to').addEventListener('input', e => { st.to = e.target.value; save(); renderManual(); });
+$('#clear').addEventListener('click', () => {
+  st.from = ''; st.to = ''; st.mid = []; st.legs = [st.legs[0] || 'velo']; lastPts = null;
+  for (const k of ['from', 'to']) { $('#' + k).value = ''; $(`#${k}-r`).textContent = ''; }
+  plans = []; cur = -1; focus = false; layer.clearLayers();
+  $('#out').innerHTML = '<div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div>';
+  status(''); $('#when').value = nowLocal(); save(); renderManual(); $('#from').focus();
+});
 $('#swap').addEventListener('click', () => { [st.from, st.to] = [st.to, st.from]; $('#from').value = st.from; $('#to').value = st.to; st.mid.reverse(); st.legs.reverse(); save(); renderManual(); });
 
 $('#cfg').innerHTML = IND.map(k => { const c = st.cfg[k]; return `<tr><td><span class="pill" style="--c:${MODES[k].c}">${MODES[k].n}</span></td>
@@ -247,26 +271,63 @@ $('#t-auto').addEventListener('click', () => setTab('auto'));
 $('#t-man').addEventListener('click', () => setTab('man'));
 
 function renderManual() {
-  const names = [st.from || 'Start', ...st.mid, st.to || 'Ziel'];
-  const h = ['<p class="hint">Lege fest, wo du das Gefährt wechselst. Bei ÖV-Etappen wird automatisch die nächste Haltestelle gesucht und der Fussweg dorthin ergänzt.</p>'];
-  names.forEach((p, i) => {
-    const last = i === names.length - 1;
-    if (i === 0 || last) h.push(`<div class="pt fix"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(p)}</span></div>`);
-    else h.push(`<div class="pt"><span class="dot">${i}</span><input type="text" data-mi="${i-1}" value="${esc(p)}" placeholder="Wechselpunkt: Ort, Haltestelle, Koordinaten" aria-label="Wechselpunkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Wechselpunkt entfernen">×</button></div>`);
-    if (!last) h.push(`<div class="leg" style="--lc:${MODES[st.legs[i]].c}"><select data-li="${i}" aria-label="Gefährt Etappe ${i+1}">${KEYS.map(k => `<option value="${k}" ${st.legs[i]===k?'selected':''}>${MODES[k].n}</option>`).join('')}</select><button type="button" class="add" data-add="${i}">+ Wechsel</button></div>`);
-  });
+  const n = st.mid.length + 2;
+  const h = ['<p class="hint"><b>Zwischenhalt</b>: Halt mit Aufenthalt, hier kannst du auch das Gefährt wechseln. <b>Wegpunkt</b>: Die Strecke führt nur hindurch, ohne Puffer. Beides kannst du auch per Klick auf die Karte setzen.</p>'];
+  for (let i = 0; i < n; i++) {
+    const last = i === n - 1;
+    if (i === 0 || last) h.push(`<div class="pt fix"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(i === 0 ? (st.from || 'Start') : (st.to || 'Ziel'))}</span></div>`);
+    else {
+      const m = st.mid[i-1], w = m.t === 'weg';
+      h.push(`<div class="pt mp${w ? ' weg' : ''}"><span class="dot">${w ? '•' : i}</span><input type="text" data-mi="${i-1}" value="${esc(m.q)}" placeholder="${w ? 'Wegpunkt' : 'Zwischenhalt'}: Ort, Haltestelle, Koordinaten" aria-label="Punkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Punkt entfernen">×</button>
+        <div class="pto"><select data-mt="${i-1}" aria-label="Art des Punkts"><option value="halt" ${w ? '' : 'selected'}>Zwischenhalt</option><option value="weg" ${w ? 'selected' : ''}>Wegpunkt (ohne Puffer)</option></select>
+        ${w ? '' : `<label class="stay">Aufenthalt <input type="number" min="0" step="5" data-ms="${i-1}" value="${m.stay || 0}"> min</label>`}</div></div>`);
+    }
+    if (!last) h.push(`<div class="leg" style="--lc:${MODES[st.legs[i]].c}"><select data-li="${i}" aria-label="Gefährt Etappe ${i+1}">${KEYS.map(k => `<option value="${k}" ${st.legs[i]===k?'selected':''}>${MODES[k].n}</option>`).join('')}</select><button type="button" class="add" data-add="${i}">+ Punkt</button></div>`);
+  }
   $('#manual').innerHTML = h.join('');
+  $('#h-auto2').hidden = !st.mid.length;
 }
-$('#manual').addEventListener('input', e => { const i = e.target.dataset.mi; if (i != null) { st.mid[+i] = e.target.value; save(); } });
-$('#manual').addEventListener('change', e => { const i = e.target.dataset.li; if (i != null) { st.legs[+i] = e.target.value; save(); renderManual(); } });
+$('#manual').addEventListener('input', e => {
+  const {mi, ms} = e.target.dataset;
+  if (mi != null) { st.mid[+mi].q = e.target.value; save(); }
+  if (ms != null) { st.mid[+ms].stay = Math.max(0, parseFloat(e.target.value) || 0); save(); }
+});
+$('#manual').addEventListener('change', e => {
+  const {li, mt} = e.target.dataset;
+  if (li != null) { st.legs[+li] = e.target.value; save(); renderManual(); }
+  if (mt != null) { st.mid[+mt].t = e.target.value; save(); renderManual(); }
+});
 $('#manual').addEventListener('click', e => {
   const a = e.target.dataset.add, d = e.target.dataset.del;
-  if (a != null) { st.mid.splice(+a, 0, ''); st.legs.splice(+a + 1, 0, st.legs[+a]); }
+  if (a != null) { st.mid.splice(+a, 0, {q:'', t:'halt', stay:0}); st.legs.splice(+a + 1, 0, st.legs[+a]); }
   else if (d != null) { st.mid.splice(+d, 1); st.legs.splice(+d + 1, 1); }
   else return;
   save(); renderManual();
   if (a != null) $(`[data-mi="${a}"]`)?.focus();
 });
+
+/* ---------- Auto: Verbrauch ---------- */
+function renderCar() {
+  const c = st.car, el = c.type === 'el', u = el ? 'kWh' : 'l';
+  $('#carset').innerHTML = `<label class="wide">Modell<input type="text" data-c="name" value="${esc(c.name)}"></label>
+    <label>Antrieb<select data-c="type"><option value="el" ${el ? 'selected' : ''}>Elektro</option><option value="benzin" ${c.type === 'benzin' ? 'selected' : ''}>Benzin</option><option value="diesel" ${c.type === 'diesel' ? 'selected' : ''}>Diesel</option></select></label>
+    <label>Verbrauch ${u}/100 km<input type="number" step="0.1" min="0" data-c="cons" value="${c.cons}"></label>
+    ${el ? `<label>Akku nutzbar (kWh)<input type="number" step="0.1" min="1" data-c="bat" value="${c.bat}"></label>` : ''}
+    <label>Preis CHF/${u}<input type="number" step="0.01" min="0" data-c="price" value="${c.price}"></label>`;
+}
+$('#carset').addEventListener('change', e => {
+  const k = e.target.dataset.c; if (!k) return;
+  if (k === 'type') { st.car.type = e.target.value; Object.assign(st.car, CARDEF[st.car.type]); renderCar(); }
+  else st.car[k] = k === 'name' ? e.target.value : (parseFloat(e.target.value) || 0);
+  save(); if (plans.length) render(lastAuto);
+});
+renderCar();
+function energy(m) { const c = st.car; const use = m / 1000 * c.cons / 100; return {use, cost:use * c.price, pct:c.type === 'el' && c.bat ? use / c.bat * 100 : null}; }
+function energyTxt(m) {
+  const e = energy(m), c = st.car;
+  return c.type === 'el' ? `≈ ${e.use.toFixed(1)} kWh (${Math.max(1, Math.round(e.pct))} % Akku) · ≈ CHF ${e.cost.toFixed(2)}` : `≈ ${e.use.toFixed(1)} l ${c.type === 'diesel' ? 'Diesel' : 'Benzin'} · ≈ CHF ${e.cost.toFixed(2)}`;
+}
+function energyShort(m) { const e = energy(m); return st.car.type === 'el' ? `${e.use.toFixed(1)} kWh · ${Math.max(1, Math.round(e.pct))} % Akku` : `${e.use.toFixed(1)} l`; }
 
 /* ---------- Karte ---------- */
 const map = L.map('map', {zoomControl:true}).setView([47.42, 8.2], 11);
@@ -280,10 +341,28 @@ map.on('click', e => {
   const b0 = document.createElement('b'); b0.textContent = c; d.append(b0);
   [['Als Start', () => { st.from = c; $('#from').value = c; }],
    ['Als Ziel', () => { st.to = c; $('#to').value = c; }],
-   ['Als Wechselpunkt', () => { st.mid.push(c); st.legs.push(st.legs[st.legs.length-1]); setTab('man'); }]
+   ['Als Zwischenhalt', () => { addPoint(c, 'halt', e.latlng); setTab('man'); }],
+   ['Als Wegpunkt (ohne Puffer)', () => { addPoint(c, 'weg', e.latlng); setTab('man'); }]
   ].forEach(([t, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { f(); save(); renderManual(); map.closePopup(); }; d.append(b); });
   L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
 });
+
+/* Punkt dort einfügen, wo er den kleinsten Umweg macht (bekannte Koordinaten aus der letzten Berechnung) */
+let lastPts = null;
+function addPoint(q, t, ll) {
+  const P = {lat:ll.lat, lon:ll.lng};
+  let at = st.mid.length;
+  if (lastPts && lastPts.length === st.mid.length + 2) {
+    let best = Infinity;
+    for (let k = 0; k < lastPts.length - 1; k++) {
+      const c = hav(lastPts[k], P) + hav(P, lastPts[k+1]) - hav(lastPts[k], lastPts[k+1]);
+      if (c < best) { best = c; at = k; }
+    }
+    lastPts.splice(at + 1, 0, P);
+  } else lastPts = null;
+  st.mid.splice(at, 0, {q, t, stay:0});
+  st.legs.splice(at + 1, 0, st.legs[at]);
+}
 
 /* ---------- Hilfen ---------- */
 const R = 6371000, rad = x => x * Math.PI / 180;
@@ -514,9 +593,9 @@ function parseConn(c) {
   });
   return {dep:c.from?.departureTimestamp, arr:c.to?.arrivalTimestamp, transfers:c.transfers || 0, secs};
 }
-async function conns(f, t, ts, lim = 4) {
+async function conns(f, t, ts, lim = 4, via = []) {
   const d = new Date(ts * 1000);
-  const r = await J(TR + `connections?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&date=${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}&time=${p2(d.getHours())}:${p2(d.getMinutes())}&limit=${lim}`);
+  const r = await J(TR + `connections?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}${via.map(v => '&via[]=' + encodeURIComponent(v)).join('')}&date=${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}&time=${p2(d.getHours())}:${p2(d.getMinutes())}&limit=${lim}`);
   return (r.connections || []).map(parseConn).filter(c => c.dep && c.arr);
 }
 const dedupe = l => { const s = new Set(); return l.filter(x => !s.has(x.id) && s.add(x.id)); };
@@ -535,7 +614,7 @@ function lastOk(a, b, end) {
   if (BIKES.includes(b)) return a === b && st.carry;
   return false;
 }
-const legSegs = p => p.legs.reduce((n, l) => n + (l.mode === 'oev' ? l.conn.secs.filter(s => s.type === 'oev').length : 1), 0);
+const legSegs = p => p.legs.reduce((n, l, i) => n + (l.mode === 'oev' ? l.conn.secs.filter(s => s.type === 'oev').length : (i > 0 && p.legs[i-1].mode === l.mode ? 0 : 1)), 0);
 
 /* ---------- P+R (OpenStreetMap) ---------- */
 /* P+Rail-Anlagen der SBB (pr.json wird wöchentlich von GitHub Actions aus opentransportdata.swiss erzeugt) */
@@ -714,22 +793,34 @@ async function toStation(p) {
 async function walkLeg(a, b, t) { const r = await route('foot', a, b); const m = mins('fuss', r); return {mode:'fuss', from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}; }
 async function manualPlan(pts, modes, t0) {
   let t = t0, firstOev = true; const legs = [];
+  const stay = (b, i) => { // Aufenthalt an einem Zwischenhalt
+    if (i + 1 < pts.length - 1 && b.t === 'halt' && b.stay > 0) { legs[legs.length-1].stay = b.stay; legs[legs.length-1].stayAt = b.name; t += b.stay * 60; }
+  };
   for (let i = 0; i < modes.length; i++) {
-    const a = pts[i], b = pts[i+1], k = modes[i];
+    const a = pts[i], k = modes[i];
     status(`Berechne Etappe ${i+1} von ${modes.length}…`); prog(.1 + .85 * i / modes.length);
     if (k === 'oev') {
+      // aufeinanderfolgende ÖV-Etappen über Wegpunkte werden zu einer Verbindung mit «via»
+      let j = i; const via = [];
+      while (j + 1 < modes.length && pts[j+1].t === 'weg' && modes[j+1] === 'oev') { via.push(pts[j+1]); j++; }
+      const b = pts[j+1];
       const sa = await toStation(a), sb = await toStation(b);
+      const vs = await Promise.all(via.map(toStation));
       if (!sa.same) { const w = await walkLeg(a, sa, t); legs.push(w); t = w.arr; }
-      const cs = await conns(sa.id, sb.id, t, 3);
+      const cs = await conns(sa.id, sb.id, t, 3, vs.map(v => v.name));
       const c = cs.find(c => c.dep >= t);
-      if (!c) throw new Error(`Keine ÖV-Verbindung ${sa.name} → ${sb.name} gefunden.`);
+      if (!c) throw new Error(`Keine ÖV-Verbindung ${sa.name} → ${sb.name}${vs.length ? ' über ' + vs.map(v => v.name).join(', ') : ''} gefunden.`);
       if (firstOev) { const sl = c.dep - t; legs.forEach(l => { l.dep += sl; l.arr += sl; }); }
       firstOev = false;
       legs.push({mode:'oev', from:sa, to:sb, dep:c.dep, arr:c.arr, conn:c}); t = c.arr;
       if (!sb.same) { const w = await walkLeg(sb, b, t); legs.push(w); t = w.arr; }
+      stay(b, j); i = j;
     } else {
+      const b = pts[i+1];
       const r = await route(MODES[k].prof, a, b), m = mins(k, r);
-      legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}); t += tot(m)*60;
+      if (b.t === 'weg') m.buf = 0; // Wegpunkt: nur durchfahren, kein Puffer
+      legs.push({mode:k, from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down, via:b.t === 'weg'}); t += tot(m)*60;
+      stay(b, i);
     }
   }
   const p = {legs, dep:legs[0].dep, arr:t}; p.segs = legSegs(p); return p;
@@ -743,9 +834,10 @@ const gm = (l) => `https://www.google.com/maps/dir/?api=1&origin=${l.from.lat},$
 const sch = (f, t, ts) => { const d = new Date(ts*1000); return `https://fahrplan.search.ch/?from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}&date=${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}&time=${fmt(ts)}`; };
 
 function seqHtml(p) {
-  return p.legs.map(l => l.mode === 'oev'
+  return p.legs.map(l => (l.mode === 'oev'
     ? l.conn.secs.filter(s => s.type === 'oev').map(s => pill('oev', s.label)).join('<i>›</i>')
-    : pill(l.mode, `${MODES[l.mode].n.replace(' (P+R)','')} ${tot(l)}′`, true)).join('<i>›</i>') + '<i>›</i><span class="goal">Ziel</span>';
+    : pill(l.mode, `${MODES[l.mode].n.replace(' (P+R)','')} ${tot(l)}′`, true))
+    + (l.stay ? `<i>›</i><span class="pill lt" style="--c:#64748b">Halt ${l.stay}′</span>` : '')).join('<i>›</i>') + '<i>›</i><span class="goal">Ziel</span>';
 }
 function detHtml(p, i, auto) {
   const r = [];
@@ -760,13 +852,16 @@ function detHtml(p, i, auto) {
       const extra = [];
       if (l.buf && BUFL[l.mode]) extra.push(`+ ${l.buf} min ${BUFL[l.mode]}`);
       if (l.mode === 'taxi') extra.push(`≈ CHF ${Math.round(6.8 + 3.8 * l.dist / 1000)}`);
+      if (l.mode === 'auto' || l.mode === 'autod') extra.push(energyTxt(l.dist));
+      if (l.via) extra.push('über Wegpunkt');
       if (l.up != null && (l.up > 5 || l.down > 5)) extra.push(`↑ ${l.up} m ↓ ${l.down} m`);
       if (l.est) extra.push('Luftlinien-Schätzung');
-      const carried = !l.depot && BIKES.includes(l.mode) && p.legs[0].mode === l.mode && l !== p.legs[0];
+      const li = p.legs.indexOf(l), carried = !l.depot && BIKES.includes(l.mode) && p.legs[0].mode === l.mode && p.legs.slice(0, li).some(x => x.mode === 'oev');
       r.push(`<div class="st"><b class="t">${fmt(l.dep)}</b><div>${pill(l.mode)} <span class="w">${esc(l.from.name)} → ${esc(l.to.name)}</span>
         <div class="m">${km(l.dist)} km · ${l.move} min ${extra.join(' · ')}${carried ? ' · im ÖV mitgenommen (Velobillett)' : ''}${l.depot ? ' · abgestelltes Gefährt' : ''}</div>
         <a href="${gm(l)}" target="_blank" rel="noopener">Navigation in Google Maps</a></div></div>`);
     }
+    if (l.stay) r.push(`<div class="st"><b class="t">${fmt(l.arr)}</b><div><span class="pill lt" style="--c:#64748b">Aufenthalt</span> <span class="w">${l.stay} min in ${esc(l.stayAt)}</span></div></div>`);
   }
   r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span></div></div>`);
   if (auto) r.push(`<div class="acts"><button type="button" data-take="${i}">Als Etappen übernehmen und anpassen</button></div>`);
@@ -779,8 +874,9 @@ function render(auto) {
   $('#out').innerHTML = back + plans.map((p, i) => {
     if (focus && i !== cur) return '';
     const d = Math.round((p.arr - p.dep) / 60), ch = Math.max(0, p.segs - 1);
+    const carKm = p.legs.filter(l => l.mode === 'auto' || l.mode === 'autod').reduce((a, l) => a + l.dist, 0);
     return `<article class="card${i === cur ? ' on' : ''}"><button type="button" class="sum" data-i="${i}" aria-expanded="${i === cur}">
-      <span class="tm">${fmt(p.dep)} – ${fmt(p.arr)}</span><span class="du">${d >= 60 ? `${Math.floor(d/60)} h ${d%60}` : d} min<small>${ch} Wechsel</small></span>
+      <span class="tm">${fmt(p.dep)} – ${fmt(p.arr)}</span><span class="du">${d >= 60 ? `${Math.floor(d/60)} h ${d%60}` : d} min<small>${ch} Wechsel</small>${carKm ? `<small>${esc(energyShort(carKm))}</small>` : ''}</span>
       <span class="seq">${seqHtml(p)}</span></button>${i === cur ? `<div class="det">${detHtml(p, i, auto)}</div>` : ''}</article>`;
   }).join('');
 }
@@ -789,7 +885,7 @@ $('#out').addEventListener('click', e => {
   if (t) {
     const p = plans[+t.dataset.take];
     st.legs = p.legs.map(l => l.mode);
-    st.mid = p.legs.slice(0, -1).map(l => l.to.id ? l.to.name : `${l.to.lat.toFixed(6)}, ${l.to.lon.toFixed(6)}`);
+    st.mid = p.legs.slice(0, -1).map(l => ({q:l.to.id ? l.to.name : `${l.to.lat.toFixed(6)}, ${l.to.lon.toFixed(6)}`, t:'halt', stay:0}));
     save(); renderManual(); setTab('man'); $('#frm').scrollIntoView({behavior:'smooth'});
     status('Übernommen – jetzt Wechselpunkte oder Gefährte anpassen und neu berechnen.');
     return;
@@ -848,8 +944,9 @@ $('#frm').addEventListener('submit', async e => {
       status(plans.length ? `${plans.length} Varianten, sortiert nach Ankunft. Antippen für Details und Karte.` : '');
     } else {
       lastAuto = false;
-      if (st.mid.some(x => !x.trim())) throw new Error('Bitte alle Wechselpunkte ausfüllen oder entfernen.');
-      const mids = await Promise.all(st.mid.map(geocode));
+      if (st.mid.some(x => !x.q.trim())) throw new Error('Bitte alle Zwischenhalte und Wegpunkte ausfüllen oder entfernen.');
+      const mids = (await Promise.all(st.mid.map(m => geocode(m.q)))).map((g, i) => ({...g, t:st.mid[i].t, stay:st.mid[i].t === 'weg' ? 0 : (st.mid[i].stay || 0)}));
+      lastPts = [A, ...mids, B].map(x => ({lat:x.lat, lon:x.lon}));
       plans = [await manualPlan([A, ...mids, B], st.legs, t0)];
       status('Deine Etappen-Route:');
     }
