@@ -72,10 +72,11 @@ body.nomap .mapwrap{display:none}
 .ac{position:relative}
 .rs{font-size:13px;color:var(--mut);min-height:0}
 .rs.warn{color:var(--warn);font-weight:600}
-.sug{position:absolute;left:0;right:0;top:66px;z-index:1300;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);overflow:hidden}
+.sug{position:fixed;z-index:3000;max-width:calc(100vw - 16px);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.28);overflow:hidden}
 .sug button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:15px}
 .sug button:last-child{border-bottom:0}
-.sug button:hover,.sug button:focus-visible{background:var(--bg)}
+.msearch input{width:min(300px,62vw);min-height:40px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.sug button:hover,.sug button:focus-visible,.sug button.act{background:var(--bg)}
 .sug small{color:var(--mut);font-size:12px;white-space:nowrap}
 input[type=text],input[type=datetime-local],input[type=number],select{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:16px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #2bb38f;outline-offset:1px}
@@ -154,11 +155,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <div class="form">
 <form class="pf" data-p="unterwegs" id="frm" autocomplete="off" novalidate>
   <div class="row f">
-    <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
+    <div class="f ac" style="margin:0"><label for="from">Von</label><input type="text" id="from" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="from-r"></div></div>
     <button type="button" class="ic neu" id="clear" aria-label="Alles löschen für eine neue Eingabe" title="Alles löschen">Neu</button>
   </div>
   <div class="row f">
-    <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
+    <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
   </div>
   <div class="f"><label for="when">Abfahrt</label><input type="datetime-local" id="when"></div>
@@ -180,12 +181,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 </form>
 <form class="pf" data-p="touren" id="tfrm" autocomplete="off" novalidate hidden>
   <div class="row f">
-    <div class="f ac" style="margin:0"><label for="tfrom">Start</label><input type="text" id="tfrom" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tfrom-r"></div></div>
+    <div class="f ac" style="margin:0"><label for="tfrom">Start</label><input type="text" id="tfrom" data-ac placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tfrom-r"></div></div>
     <button type="button" class="ic neu" id="tclear" aria-label="Tour leeren" title="Alles löschen">Neu</button>
   </div>
   <div class="trow"><label class="chk" style="margin:0"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label><button type="button" class="add sm" id="trev">⇄ Richtung umkehren</button></div>
   <div class="row f" id="tto-row">
-    <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
+    <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" data-ac placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
     <span></span>
   </div>
   <div class="f"><span class="lab">Wegpunkte (die Tour führt hindurch)</span><div id="tvia"></div>
@@ -370,7 +371,7 @@ $('#modes').addEventListener('change', e => { const k = e.target.dataset.m; if (
 $('#carry').addEventListener('change', e => { st.carry = e.target.checked; save(); });
 const DEPM = ['velo','ebike25','ebike45','trotti','autod'];
 function renderDepots() {
-  $('#depots').innerHTML = st.depots.map((d, i) => `<div class="dep"><input type="text" data-dp="${i}" value="${esc(d.place)}" placeholder="z.B. Lupfig (Bahnhof)" aria-label="Ort des Gefährts"><select data-dm="${i}" aria-label="Gefährt">${DEPM.map(k => `<option value="${k}" ${d.mode===k?'selected':''}>${MODES[k].n.replace(' (P+R)','')}</option>`).join('')}</select><button type="button" class="ic" data-dd="${i}" aria-label="Entfernen">×</button></div>`).join('');
+  $('#depots').innerHTML = st.depots.map((d, i) => `<div class="dep"><input type="text" data-ac data-dp="${i}" value="${esc(d.place)}" placeholder="z.B. Lupfig (Bahnhof)" aria-label="Ort des Gefährts"><select data-dm="${i}" aria-label="Gefährt">${DEPM.map(k => `<option value="${k}" ${d.mode===k?'selected':''}>${MODES[k].n.replace(' (P+R)','')}</option>`).join('')}</select><button type="button" class="ic" data-dd="${i}" aria-label="Entfernen">×</button></div>`).join('');
 }
 $('#depots').addEventListener('input', e => { const i = e.target.dataset.dp; if (i != null) { st.depots[+i].place = e.target.value; save(); } });
 $('#depots').addEventListener('change', e => { const i = e.target.dataset.dm; if (i != null) { st.depots[+i].mode = e.target.value; save(); } });
@@ -410,7 +411,7 @@ function renderManual() {
     if (i === 0 || last) h.push(`<div class="pt fix"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(i === 0 ? (st.from || 'Start') : (st.to || 'Ziel'))}</span></div>`);
     else {
       const m = st.mid[i-1], w = m.t === 'weg';
-      h.push(`<div class="pt mp${w ? ' weg' : ''}"><span class="dot">${w ? '•' : i}</span><input type="text" data-mi="${i-1}" value="${esc(m.q)}" placeholder="${w ? 'Wegpunkt' : 'Zwischenhalt'}: Ort, Haltestelle, Koordinaten" aria-label="Punkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Punkt entfernen">×</button>
+      h.push(`<div class="pt mp${w ? ' weg' : ''}"><span class="dot">${w ? '•' : i}</span><input type="text" data-ac data-mi="${i-1}" value="${esc(m.q)}" placeholder="${w ? 'Wegpunkt' : 'Zwischenhalt'}: Ort, Haltestelle, Koordinaten" aria-label="Punkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Punkt entfernen">×</button>
         <div class="pto"><select data-mt="${i-1}" aria-label="Art des Punkts"><option value="halt" ${w ? '' : 'selected'}>Zwischenhalt</option><option value="weg" ${w ? 'selected' : ''}>Wegpunkt (ohne Puffer)</option></select>
         ${w ? '' : `<label class="stay">Aufenthalt <input type="number" min="0" step="5" data-ms="${i-1}" value="${m.stay || 0}"> min</label>`}</div></div>`);
     }
@@ -484,10 +485,18 @@ map.on('overlayadd', e => { if (!st.over.includes(e.name)) st.over.push(e.name);
 map.on('overlayremove', e => { st.over = st.over.filter(n => n !== e.name); save(); });
 if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
 map.on('baselayerchange', e => { st.layer = e.name; save(); });
+const SearchCtl = L.Control.extend({options:{position:'topleft'}, onAdd() {
+  const d = L.DomUtil.create('div', 'msearch'); d.innerHTML = '<input type="text" data-ac data-ac-go placeholder="Ort auf der Karte suchen" aria-label="Ort auf der Karte suchen" autocomplete="off">';
+  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; }});
+map.addControl(new SearchCtl());
+function mapSearchGo(it) {
+  const ll = L.latLng(it.lat, it.lon); map.setView(ll, Math.max(map.getZoom(), 15));
+  setTimeout(() => map.fire('click', {latlng:ll, name:it.name}), 350);
+}
 const layer = L.layerGroup().addTo(map), tlayer = L.layerGroup(), rlayer = L.layerGroup();
 const LAYERS = {unterwegs:layer, touren:tlayer, routen:rlayer};
 map.on('click', e => {
-  const c = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+  const c = e.name || `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
   const d = document.createElement('div'); d.className = 'pop';
   const b0 = document.createElement('b'); b0.textContent = c; d.append(b0);
   if (page === 'touren') { tourMapClick(c, e.latlng, d); return; }
@@ -596,38 +605,48 @@ async function geocode(q) {
   gcache.set(q, r); return r;
 }
 /* Vorschläge beim Tippen */
-function autocomplete(input, key) {
-  const box = document.createElement('div'); box.className = 'sug'; box.hidden = true; box.setAttribute('role', 'listbox');
-  input.parentElement.append(box);
-  let tm, seq = 0;
-  input.addEventListener('input', () => {
-    clearTimeout(tm); $(`#${key}-r`).textContent = '';
-    const q = input.value.trim();
-    if (q.length < 3 || /^-?\d{1,2}\.\d+/.test(q)) { box.hidden = true; return; }
-    tm = setTimeout(async () => {
-      const my = ++seq;
-      const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
-      if (my !== seq) return;
-      const S = sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'}));
-      const G = (ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}));
-      const items = (/\d/.test(q) ? [...G, ...S] : [...S, ...G]).slice(0, 7);
-      box._items = items;
-      box.innerHTML = items.map((it, i) => `<button type="button" role="option" data-i="${i}"><span>${esc(it.name)}</span><small>${it.kind}</small></button>`).join('');
-      box.hidden = !items.length;
-    }, 250);
-  });
-  box.addEventListener('mousedown', e => e.preventDefault());
-  box.addEventListener('click', e => {
-    const b = e.target.closest('[data-i]'); if (!b) return;
-    const it = box._items[+b.dataset.i];
-    input.value = it.name; st[key] = it.name;
-    picks[it.name] = {name:it.name, lat:it.lat, lon:it.lon, id:it.id || null};
-    const ks = Object.keys(picks); if (ks.length > 40) delete picks[ks[0]];
-    $(`#${key}-r`).textContent = ''; box.hidden = true; save(); renderManual();
-  });
-  input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 150));
-  input.addEventListener('keydown', e => { if (e.key === 'Escape') box.hidden = true; });
+/* Vorschläge beim Tippen – für jedes Feld mit data-ac (eine gemeinsame Liste, auch für später erzeugte Felder) */
+const SUG = document.createElement('div'); SUG.className = 'sug'; SUG.hidden = true; SUG.setAttribute('role', 'listbox'); document.body.append(SUG);
+let sugInp = null, sugTm = null, sugSeq = 0, sugAct = -1;
+function placeSug() { if (!sugInp || SUG.hidden) return; const rc = sugInp.getBoundingClientRect(); SUG.style.left = rc.left + 'px'; SUG.style.top = (rc.bottom + 4) + 'px'; SUG.style.width = Math.max(rc.width, 240) + 'px'; }
+function sugHide() { SUG.hidden = true; sugAct = -1; }
+function sugPick(i) {
+  const it = SUG._items && SUG._items[i]; if (!it || !sugInp) return;
+  picks[it.name] = {name:it.name, lat:it.lat, lon:it.lon, id:it.id || null};
+  const ks = Object.keys(picks); if (ks.length > 60) delete picks[ks[0]];
+  const inp = sugInp; inp._pick = true; inp.value = it.name; inp.dispatchEvent(new Event('input', {bubbles:true}));
+  sugHide(); save();
+  if (inp.dataset.acGo != null) mapSearchGo(it);
 }
+document.addEventListener('input', e => {
+  const inp = e.target; if (!inp.matches || !inp.matches('[data-ac]')) return;
+  if (inp._pick) { inp._pick = false; return; }
+  const rl = inp.id && document.getElementById(inp.id + '-r'); if (rl) rl.textContent = '';
+  clearTimeout(sugTm); const q = inp.value.trim();
+  if (q.length < 3 || /^-?\d{1,2}\.\d+/.test(q)) { sugHide(); return; }
+  sugTm = setTimeout(async () => {
+    const my = ++sugSeq;
+    const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
+    if (my !== sugSeq || document.activeElement !== inp) return;
+    const S = sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'}));
+    const G = (ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}));
+    const items = (/\d/.test(q) ? [...G, ...S] : [...S, ...G]).filter((x, i, a) => a.findIndex(y => y.name === x.name) === i).slice(0, 7);
+    SUG._items = items; sugInp = inp; sugAct = -1;
+    SUG.innerHTML = items.map((it, i) => `<button type="button" role="option" data-i="${i}"><span>${esc(it.name)}</span><small>${it.kind}</small></button>`).join('');
+    SUG.hidden = !items.length; placeSug();
+  }, 250);
+});
+document.addEventListener('keydown', e => {
+  if (SUG.hidden || e.target !== sugInp) return;
+  const n = SUG._items.length;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugAct = (sugAct + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; SUG.querySelectorAll('button').forEach((b, i) => b.classList.toggle('act', i === sugAct)); }
+  else if (e.key === 'Enter' && sugAct >= 0) { e.preventDefault(); sugPick(sugAct); }
+  else if (e.key === 'Escape') sugHide();
+});
+SUG.addEventListener('mousedown', e => e.preventDefault());
+SUG.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) sugPick(+b.dataset.i); });
+document.addEventListener('focusout', e => { if (e.target === sugInp) setTimeout(sugHide, 150); });
+addEventListener('scroll', placeSug, true); addEventListener('resize', placeSug);
 async function nearStations(p) {
   const d = await J(TR + `locations?type=station&x=${p.lat}&y=${p.lon}`);
   return (d.stations || []).filter(s => s.id && s.coordinate && s.coordinate.x != null)
@@ -1205,7 +1224,6 @@ $('#frm').addEventListener('submit', async e => {
 });
 
 renderManual(); setTab(st.tab);
-autocomplete($('#from'), 'from'); autocomplete($('#to'), 'to');
 
 /* ---------- Seiten ---------- */
 /* ---------- Hilfen für Speichern, Teilen, GPX ---------- */
@@ -1358,7 +1376,7 @@ let T = null, tourPts = null, hoverMk = null;
 const tsInit = () => { const d = new Date(); $('#twhen').value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 function renderTourForm() {
   $('#tfrom').value = st.tfrom; $('#tto').value = st.tto; $('#tround').checked = st.tround; $('#tto-row').hidden = st.tround;
-  $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via${v.n ? ' isn' : ''}"><span class="dot">${i + 1}</span><input type="text" data-tv="${i}" value="${esc(v.q)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button><label class="night"><input type="checkbox" data-tn="${i}" ${v.n ? 'checked' : ''}> Übernachtung (Etappenende)</label></div>`).join('');
+  $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via${v.n ? ' isn' : ''}"><span class="dot">${i + 1}</span><input type="text" data-ac data-tv="${i}" value="${esc(v.q)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button><label class="night"><input type="checkbox" data-tn="${i}" ${v.n ? 'checked' : ''}> Übernachtung (Etappenende)</label></div>`).join('');
   $('#tdays').checked = st.tdays.on; $('#tdaykm').value = st.tdays.km;
   $('#tsport').innerHTML = Object.entries(SPORTS).map(([k, s]) => `<label class="chip" style="--c:${s.c}"><input type="radio" name="tsport" value="${k}" ${st.tsport === k ? 'checked' : ''}><span>${s.n}</span></label>`).join('');
 }
@@ -1609,7 +1627,6 @@ $('#tout').addEventListener('click', e => {
     download(fileName(T.name) + '.gpx', gpxText(`${T.name} (${T.s.n})`, [{g:all}], tracks), 'application/gpx+xml');
   }
 });
-autocomplete($('#tfrom'), 'tfrom'); autocomplete($('#tto'), 'tto');
 renderTourForm(); tsInit();
 
 /* ---------- Seite Meine Routen ---------- */
