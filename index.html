@@ -152,7 +152,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 </style>
 <header id="head" data-p="unterwegs">
   <div class="top">
-    <span class="brand">Kombi-Reiseplaner</span>
+    <span class="brand">Kombi-Reiseplaner<i class="sdot" id="sdot" hidden></i></span>
     <nav class="nav" id="nav" aria-label="Seiten">
       <a href="#unterwegs" data-go="unterwegs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H14a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6.5"/></svg>Unterwegs</a>
       <a href="#touren" data-go="touren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20 9 8l4 6 3-4 6 10z"/><path d="M8.5 9.5 10 12"/></svg>Touren</a>
@@ -213,9 +213,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <div class="pf" data-p="routen" hidden>
   <div class="f"><label for="rq">Suchen</label><input type="text" id="rq" placeholder="Name, Ort oder Sammlung" autocomplete="off"></div>
   <div class="f"><span class="lab">Sammlungen</span><div class="chips" id="rcoll"></div></div>
-  <p class="hint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
+  <p class="hint" id="rhint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
 </div>
 <div class="pf set" data-p="einst" hidden>
+  <h2 class="sec-h">Konto</h2>
+  <div id="konto"></div>
   <h2 class="sec-h">Gefährte</h2>
   <table><thead><tr><th>Gefährt</th><th>km/h</th><th>max. Min.<br>Zubringer</th><th>Puffer<br>Min.</th></tr></thead><tbody id="cfg"></tbody></table>
   <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz. Rennvelo, Mountainbike und Wandern (Seite Touren) rechnen mit eigenen Tempi.</p>
@@ -228,7 +230,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <p class="hint">Orte, die du oft brauchst, und Orte mit ★. Sie erscheinen in jedem Ortsfeld, sobald du hineintippst. Gib ihnen einen Namen wie «Zuhause» oder «Arbeit» – dann findet die Suche sie auch darüber.</p>
   <div class="favl" id="favl"></div>
   <h2 class="sec-h">Deine Daten</h2>
-  <p class="hint">Einstellungen und gespeicherte Routen bleiben in diesem Browser auf diesem Gerät. Es gibt kein Konto und keinen Server. Mit einer Sicherungsdatei kannst du deine Routen auf ein anderes Gerät übertragen.</p>
+  <p class="hint">Ohne Anmeldung bleiben Einstellungen und gespeicherte Routen in diesem Browser auf diesem Gerät. Angemeldet werden sie mit allen deinen Geräten abgeglichen (siehe «Konto» oben). Mit einer Sicherungsdatei kannst du deine Routen auch ohne Konto auf ein anderes Gerät übertragen.</p>
   <div class="acts"><button type="button" id="exp">Routen als Datei sichern</button><label class="filebtn">Routen aus Datei laden<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <p class="hint" id="dstat"></p>
 </div>
@@ -329,6 +331,21 @@ a.filebtn{color:inherit;text-decoration:none}
 .note{font-size:13px;color:var(--mut);margin-top:16px}
 .empty{padding:22px;border:1px dashed var(--line);border-radius:13px;color:var(--mut);text-align:center}
 .pop button{display:block;width:100%;margin-top:6px;min-height:34px;border:1px solid #ccd;border-radius:7px;background:#fff;color:#123;cursor:pointer}
+.sdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:9px;vertical-align:1px;background:var(--hm);box-shadow:0 0 0 2px color-mix(in srgb,var(--hi) 30%,transparent)}
+.sdot[data-z=ok]{background:#4ade80}
+.sdot[data-z=laeuft]{background:#4ade80;animation:puls 1.2s ease-in-out infinite}
+.sdot[data-z=offline]{background:#f59e0b}
+.sdot[data-z=abgelaufen]{background:var(--warn)}
+@keyframes puls{50%{opacity:.35}}
+input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:16px}
+#konto{margin-bottom:8px}
+.kbox{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px}
+.kwer b{font-size:17px}.kwer small{display:block;color:var(--mut);font-size:13px}
+.kst{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:var(--mut)}
+.kst i{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+.kst[data-z=ok] i,.kst[data-z=laeuft] i{background:#16a34a}
+.kst[data-z=offline] i{background:#f59e0b}.kst[data-z=abgelaufen] i{background:var(--warn)}
+.hint.kerr{color:var(--warn);font-weight:600}
 </style>
 <section class="res">
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
@@ -1903,7 +1920,7 @@ const PAGES = {
     pic:`<svg viewBox="0 0 300 74"><path d="M14 56 C60 56 70 20 120 22 S180 52 214 44 S262 18 288 18" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/><path d="M14 56 C60 56 70 20 120 22" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/><path d="M120 22 C160 23 180 52 214 44" fill="none" stroke="#ff6b5f" stroke-width="5" stroke-linecap="round"/><path d="M214 44 C240 38 262 18 288 18" fill="none" stroke="#e6f5c8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><g fill="#00463c" stroke="#fff" stroke-width="3"><circle cx="14" cy="56" r="7"/><circle cx="120" cy="22" r="7"/><circle cx="214" cy="44" r="7"/><circle cx="288" cy="18" r="7" fill="#fff"/></g></svg>`},
   touren:{t:'Touren', s:'Velo- und Wandertouren nach Sportart – mit Höhenprofil, Belag, Wegarten und GPX für Garmin, Wahoo oder Komoot.',
     pic:`<svg viewBox="0 0 300 74"><path d="M0 74 L46 30 L72 48 L118 8 L160 44 L188 26 L232 56 L262 36 L300 60 V74Z" fill="#ead9c6" fill-opacity=".22"/><path d="M0 74 L60 50 L96 60 L140 34 L180 58 L220 44 L260 62 L300 52 V74Z" fill="#ead9c6" fill-opacity=".35"/><path d="M8 66 C40 60 52 40 80 44 S118 16 140 22 S190 50 214 46 S262 32 292 40" fill="none" stroke="#f6c177" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="8" cy="66" r="5" fill="#f6c177"/><circle cx="292" cy="40" r="5" fill="#fff"/></svg>`},
-  routen:{t:'Meine Routen', s:'Gespeicherte Routen und Sammlungen auf diesem Gerät – öffnen, teilen oder als GPX herunterladen.',
+  routen:{t:'Meine Routen', s:'Gespeicherte Routen und Sammlungen – öffnen, teilen oder als GPX herunterladen.',
     pic:`<svg viewBox="0 0 300 74"><g fill="#fff" stroke="#9fb7aa" stroke-width="1.5"><rect x="150" y="8" width="130" height="34" rx="8"/><rect x="130" y="22" width="130" height="34" rx="8"/><rect x="110" y="36" width="130" height="34" rx="8"/></g><path d="M124 56 C150 46 170 62 196 50 S226 48 230 46" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/><path d="M252 36 h14 v24 l-7 -5 l-7 5z" fill="#00463c"/></svg>`},
   einst:{t:'Einstellungen', s:'Tempo, Puffer und Reichweite der Gefährte, dein Auto und deine gespeicherten Daten.',
     pic:`<svg viewBox="0 0 300 74"><g stroke="#c5d1cb" stroke-width="4" stroke-linecap="round"><path d="M110 18h170M110 38h170M110 58h170"/></g><g fill="#26302c" stroke="#fff" stroke-width="3"><circle cx="160" cy="18" r="8"/><circle cx="240" cy="38" r="8"/><circle cx="190" cy="58" r="8"/></g></svg>`}
@@ -1930,6 +1947,270 @@ addEventListener('hashchange', () => go(location.hash.slice(1), false));
 go(location.hash.slice(1) || st.page || 'unterwegs', false);
 /* geteilter Link: ?r=… */
 try { const q = new URLSearchParams(location.search).get('r'); if (q) { const o = dec64(q); history.replaceState(null, '', location.pathname + location.hash); applyLink(o); } } catch(e) { status('Der geteilte Link ist ungültig oder unvollständig.', true); }
+/* ---------- Konto: Anmelden und Abgleich mit dem Pi (PocketBase über Tailscale Funnel) ---------- */
+/* Ohne Anmeldung bleibt alles wie bisher lokal. Angemeldet werden Routen, Favoriten und Einstellungen
+   (Gefährte, Tempo, Auto, abgestellte Gefährte) mit dem Pi abgeglichen; pro Eintrag gewinnt die neuere Änderung.
+   Doku: reiseplaner.md, Kapitel 4, im Projekt «Rapberry». */
+const SYNC = 'https://pi3.taile92988.ts.net:10000';
+const KKEY = 'kombiplaner-konto', SKEYS = ['on', 'carry', 'cfg', 'car', 'tcfg', 'depots'];
+const KCOLL = {r:'routes', f:'favorites', s:'settings'};
+const kNeu = () => ({token:'', user:null, snap:{r:{}, f:{}, s:null}, mod:{r:{}, f:{}, s:0}, last:{r:'', f:'', s:''}});
+let konto = (() => { try { return JSON.parse(localStorage.getItem(KKEY) || 'null'); } catch(e) { return null; } })();
+konto = Object.assign(kNeu(), konto || {});
+let kZustand = konto.token ? 'offline' : 'aus', kFehler = '', kLaeuft = null, kNochmal = false, kTimer = 0, kAnwenden = false, kSetHinweis = false;
+const kSave = () => { try { localStorage.setItem(KKEY, JSON.stringify(konto)); } catch(e) {} };
+const kJson = o => Array.isArray(o) ? '[' + o.map(kJson).join(',') + ']' : o && typeof o === 'object' ? '{' + Object.keys(o).sort().filter(k => o[k] !== undefined).map(k => JSON.stringify(k) + ':' + kJson(o[k])).join(',') + '}' : JSON.stringify(o ?? null);
+const kHash = o => { const s = kJson(o); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + '.' + s.length.toString(36); };
+const kSet = () => JSON.parse(JSON.stringify(Object.fromEntries(SKEYS.map(k => [k, st[k]]))));
+const kRouten = () => { const r = {}; for (const x of loadR()) if (x && x.id) r[x.id] = x; return r; };
+const kSleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function kApi(pfad, opt = {}) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 25000);
+  try {
+    const h = {'Content-Type':'application/json'}; if (konto.token && !opt.ohne) h.Authorization = konto.token;
+    const r = await fetch(SYNC + pfad, {method:opt.method || 'GET', headers:h, body:opt.body ? JSON.stringify(opt.body) : undefined, signal:ctl.signal, cache:'no-store'});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.message || 'Antwort ' + r.status); e.status = r.status; e.data = j.data || {}; throw e; }
+    return j;
+  } catch(e) { if (!e.status) e.netz = true; throw e; } finally { clearTimeout(to); }
+}
+
+/* Lokale Änderung merken (Zeitpunkt), damit beim Abgleich die neuere Änderung gewinnt */
+function kMerke() {
+  if (!konto.token) return false;
+  const now = Date.now(); let offen = false;
+  for (const [c, m] of [['r', kRouten()], ['f', favs]]) {
+    const sn = konto.snap[c], md = konto.mod[c];
+    for (const [k, v] of Object.entries(m)) if (!sn[k] || sn[k].del || sn[k].h !== kHash(v)) { md[k] = md[k] || now; offen = true; }
+    for (const [k, s] of Object.entries(sn)) if (!m[k] && !s.del) { md[k] = md[k] || now; offen = true; }
+  }
+  if (!konto.snap.s || konto.snap.s.h !== kHash(kSet())) { konto.mod.s = konto.mod.s || now; offen = true; }
+  kSave();
+  return offen;
+}
+
+/* Vom Pi holen: alles seit dem letzten Abgleich */
+async function kHolen(c) {
+  const out = []; let maxU = konto.last[c] || '';
+  for (let page = 1; page < 50; page++) {
+    const f = konto.last[c] ? '&filter=' + encodeURIComponent(`updated>='${konto.last[c]}'`) : '';
+    const j = await kApi(`/api/collections/${KCOLL[c]}/records?perPage=200&page=${page}&sort=updated&skipTotal=1${f}`);
+    out.push(...j.items); for (const x of j.items) if (x.updated > maxU) maxU = x.updated;
+    if (j.items.length < 200) break;
+  }
+  return {items:out, maxU};
+}
+
+/* Geholte Routen bzw. Favoriten einspielen */
+function kEinspielen(c, items) {
+  const L = c === 'r' ? kRouten() : favs, sn = konto.snap[c], md = konto.mod[c];
+  let neu = 0;
+  for (const x of items) {
+    const k = c === 'r' ? x.rid : x.fkey, loc = L[k], s = sn[k];
+    const hS = x.deleted ? null : kHash(x.data);
+    if (loc && hS && kHash(loc) === hS) { sn[k] = {h:hS, id:x.id, t:x.t}; delete md[k]; continue; }
+    if (!loc && x.deleted && (!s || s.del)) { sn[k] = {h:null, id:x.id, t:x.t, del:true}; delete md[k]; continue; }
+    const lokalNeu = loc ? (!s || s.del || s.h !== kHash(loc)) : !!(s && !s.del);
+    if (!lokalNeu || (x.t || 0) >= (md[k] || 0)) {
+      if (x.deleted) { if (loc) { delete L[k]; neu++; } sn[k] = {h:null, id:x.id, t:x.t, del:true}; }
+      else { L[k] = x.data; neu++; sn[k] = {h:hS, id:x.id, t:x.t}; }
+      delete md[k];
+    } else sn[k] = {h:hS, id:x.id, t:x.t, del:!!x.deleted};   // lokal neuer: bleibt offen und wird gesendet
+  }
+  if (neu) {
+    kAnwenden = true;
+    try { if (c === 'r') saveR(Object.values(L).sort((a, b) => (b.created || 0) - (a.created || 0))); else saveF(); } finally { kAnwenden = false; }
+  }
+  return neu;
+}
+function kEinspielenS(items) {
+  const x = items[items.length - 1]; if (!x) return 0;
+  const hL = kHash(kSet()), hS = kHash(x.data), s = konto.snap.s;
+  if (hL === hS) { konto.snap.s = {h:hS, id:x.id, t:x.t}; konto.mod.s = 0; return 0; }
+  const lokalNeu = !s || s.h !== hL;
+  if (!lokalNeu || (x.t || 0) >= (konto.mod.s || 0)) {
+    kAnwenden = true;
+    try { for (const k of SKEYS) if (x.data && x.data[k] !== undefined) st[k] = x.data[k]; save(); } finally { kAnwenden = false; }
+    konto.snap.s = {h:kHash(kSet()), id:x.id, t:x.t}; konto.mod.s = 0; kSetHinweis = true; return 1;
+  }
+  konto.snap.s = {h:hS, id:x.id, t:x.t}; return 0;
+}
+
+/* Lokale Änderungen senden (in Paketen über /api/batch) */
+async function kSenden() {
+  const now = Date.now(), own = konto.user.id, auf = [];
+  const neu = (c, k, h, t, body, del) => {
+    const s = c === 's' ? konto.snap.s : konto.snap[c][k], url = `/api/collections/${KCOLL[c]}/records`;
+    auf.push({c, k, h, t, del, req:s && s.id ? {method:'PATCH', url:url + '/' + s.id, body} : {method:'POST', url, body:Object.assign({owner:own}, body)}});
+  };
+  for (const [c, m] of [['r', kRouten()], ['f', favs]]) {
+    const sn = konto.snap[c], md = konto.mod[c];
+    for (const [k, v] of Object.entries(m)) {
+      if (c === 'f' && k.length > 300) continue;
+      const h = kHash(v); if (sn[k] && !sn[k].del && sn[k].h === h) continue;
+      const t = md[k] || now;
+      neu(c, k, h, t, c === 'r'
+        ? {rid:k, name:String(v.name || '').slice(0, 200), coll:String(v.coll || '').slice(0, 100), typ:v.type === 't' ? 't' : 'u', data:v, t, deleted:false}
+        : {fkey:k, data:v, t, deleted:false}, false);
+    }
+    for (const [k, s] of Object.entries(sn)) if (!m[k] && !s.del && s.id) { const t = md[k] || now; neu(c, k, null, t, {deleted:true, data:null, t}, true); }
+  }
+  const S = kSet(), hS = kHash(S);
+  if (!konto.snap.s || konto.snap.s.h !== hS) { const t = konto.mod.s || now; neu('s', '', hS, t, {data:S, t, deleted:false}, false); }
+  const fertig = (a, rec) => {
+    const e = {h:a.h, id:rec.id, t:a.t}; if (a.del) e.del = true;
+    if (a.c === 's') { konto.snap.s = e; konto.mod.s = 0; } else { konto.snap[a.c][a.k] = e; delete konto.mod[a.c][a.k]; }
+  };
+  let fehler = 0;
+  for (let i = 0; i < auf.length; i += 25) {
+    const teil = auf.slice(i, i + 25);
+    try {
+      const res = await kApi('/api/batch', {method:'POST', body:{requests:teil.map(a => a.req)}});
+      res.forEach((r, j) => { if (r.status < 300 && r.body && r.body.id) fertig(teil[j], r.body); });
+    } catch(e) {
+      if (e.netz || e.status === 401 || e.status === 429) throw e;
+      for (const a of teil) {   // Paket abgelehnt: einzeln, damit ein Fehler nicht alles aufhält
+        try { fertig(a, await kApi(a.req.url, {method:a.req.method, body:a.req.body})); }
+        catch(e2) {
+          if (e2.netz || e2.status === 401) throw e2;
+          if (a.req.method === 'POST' && a.c !== 's') {   // gibt es schon (anderes Gerät): suchen und ändern
+            try {
+              const feld = a.c === 'r' ? 'rid' : 'fkey', q = encodeURIComponent(`${feld}='${a.k.replace(/'/g, "\\'")}'`);
+              const j = await kApi(`/api/collections/${KCOLL[a.c]}/records?perPage=1&skipTotal=1&filter=${q}`);
+              if (j.items[0]) { const b = Object.assign({}, a.req.body); delete b.owner; fertig(a, await kApi(`/api/collections/${KCOLL[a.c]}/records/${j.items[0].id}`, {method:'PATCH', body:b})); continue; }
+            } catch(e3) { if (e3.netz) throw e3; }
+          }
+          fehler++;
+        }
+        await kSleep(300);
+      }
+    }
+    if (i + 25 < auf.length) await kSleep(400);
+  }
+  if (fehler) kFehler = fehler === 1 ? 'Ein Eintrag konnte nicht abgeglichen werden.' : fehler + ' Einträge konnten nicht abgeglichen werden.';
+  return auf.length - fehler;
+}
+
+/* Anmeldung einmal am Tag erneuern (gilt 30 Tage) */
+async function kErneuern() {
+  if (konto.tokZeit && Date.now() - konto.tokZeit < 24 * 3600e3) return;
+  const j = await kApi('/api/collections/users/auth-refresh', {method:'POST'});
+  konto.token = j.token; konto.tokZeit = Date.now();
+  if (j.record) konto.user = {id:j.record.id, email:j.record.email, name:j.record.name || ''};
+  kSave();
+}
+
+/* Abgleich: holen, einspielen, senden */
+function abgleich() {
+  if (!konto.token) return Promise.resolve();
+  if (kLaeuft) { kNochmal = true; return kLaeuft; }
+  kLaeuft = (async () => {
+    let geaendert = {r:0, f:0, s:0};
+    kZustand = 'laeuft'; kFehler = ''; kZeige();
+    try {
+      await kErneuern();
+      for (const c of ['s', 'r', 'f']) {
+        const {items, maxU} = await kHolen(c);
+        geaendert[c] = c === 's' ? kEinspielenS(items) : kEinspielen(c, items);
+        konto.last[c] = maxU; kSave();
+      }
+      if (await kSenden() < 0 || kFehler) { konto.tokZeit = 0; await kErneuern(); }   // abgelehnt: ist die Anmeldung noch gültig?
+      konto.ok = Date.now(); kZustand = 'ok';
+    } catch(e) {
+      if (e.status === 401) { kZustand = 'abgelaufen'; kFehler = 'Anmeldung abgelaufen – bitte neu anmelden. Deine Daten bleiben auf diesem Gerät.'; }
+      else { kZustand = 'offline'; kFehler = e.netz ? 'Pi nicht erreichbar – deine Änderungen bleiben gespeichert und werden später abgeglichen.' : e.status === 429 ? 'Pi ist gerade ausgelastet – wird später abgeglichen.' : 'Abgleich fehlgeschlagen: ' + e.message; }
+    } finally {
+      kSave(); kLaeuft = null; kZeige();
+      if (geaendert.r && page === 'routen') renderRoutes();
+      if (geaendert.f && page === 'einst') renderFavs();
+      if (kNochmal) { kNochmal = false; setTimeout(abgleich, 300); }
+    }
+  })();
+  return kLaeuft;
+}
+
+/* Anzeige: Punkt im Kopf, Konto in den Einstellungen, Zeile auf «Meine Routen» */
+const kUhr = t => { const d = new Date(t), h = new Date(); return (d.toDateString() === h.toDateString() ? '' : `${d.getDate()}.${d.getMonth() + 1}. `) + `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function kText() {
+  if (kZustand === 'laeuft') return 'Wird abgeglichen …';
+  if (kZustand === 'ok') return 'Synchronisiert' + (konto.ok ? ' · zuletzt ' + kUhr(konto.ok) : '');
+  if (kZustand === 'abgelaufen') return 'Anmeldung abgelaufen';
+  if (kZustand === 'offline') return 'Offline' + (konto.ok ? ' · zuletzt abgeglichen ' + kUhr(konto.ok) : '');
+  return 'Nur auf diesem Gerät';
+}
+function kZeige() {
+  const d = $('#sdot');
+  if (d) { d.hidden = kZustand === 'aus'; d.dataset.z = kZustand; d.title = kText(); d.setAttribute('aria-label', kText()); }
+  const r = $('#rhint'), teilen = ' Zum Weitergeben an die Familie: «Teilen».';
+  if (r) r.innerHTML = kZustand === 'aus' ? 'Deine Routen liegen nur in diesem Browser. <a href="#einst" data-go="einst">Anmelden</a>, um sie auf allen deinen Geräten zu haben, oder unter Einstellungen als Datei sichern.' + teilen
+    : kZustand === 'ok' || kZustand === 'laeuft' ? 'Auf allen deinen Geräten' + (konto.ok ? ' · zuletzt abgeglichen ' + kUhr(konto.ok) : '') + '.' + teilen
+    : esc(kFehler || kText());
+  kRender();
+}
+function kRender() {
+  const box = $('#konto'); if (!box) return;
+  if (!konto.token || kZustand === 'abgelaufen') {
+    if (box.querySelector('#klogin')) { const m = $('#kmsg'); if (m && kFehler) { m.textContent = kFehler; m.classList.add('kerr'); } return; }
+    box.innerHTML = `<form id="klogin" novalidate>
+      <div class="f"><label for="kmail">E-Mail</label><input type="email" id="kmail" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" value="${esc(konto.user?.email || '')}"></div>
+      <div class="f"><label for="kpw">Passwort</label><input type="password" id="kpw" autocomplete="current-password"></div>
+      <button class="go" type="submit" id="kgo">Anmelden</button>
+      <p class="hint${kFehler ? ' kerr' : ''}" id="kmsg" style="margin-top:10px">${esc(kFehler || 'Mit Anmeldung sind Routen, Favoriten und Einstellungen auf allen deinen Geräten gleich. Ohne Anmeldung bleibt alles auf diesem Gerät.')}</p></form>`;
+    return;
+  }
+  const u = konto.user || {};
+  box.innerHTML = `<div class="kbox"><div class="kwer"><b>${esc(u.name || u.email || '')}</b>${u.name ? `<small>${esc(u.email || '')}</small>` : ''}</div>
+    <p class="kst" data-z="${kZustand}"><i></i>${esc(kText())}</p>
+    ${kFehler ? `<p class="hint kerr">${esc(kFehler)}</p>` : ''}
+    ${kSetHinweis ? `<p class="hint">Einstellungen von einem anderen Gerät übernommen. <a href="#" id="kreload">Neu laden</a>, um sie hier anzuzeigen.</p>` : ''}
+    <div class="acts"><button type="button" id="ksync" class="pri"${kZustand === 'laeuft' ? ' disabled' : ''}>Jetzt abgleichen</button><button type="button" id="kout">Abmelden</button></div>
+    <p class="hint" style="margin:10px 0 0">Gespeichert auf dem Raspberry Pi der Familie. Der Admin kann die Daten einsehen.</p></div>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'klogin') return;
+  e.preventDefault();
+  const mail = $('#kmail').value.trim(), pw = $('#kpw').value, m = $('#kmsg'), b = $('#kgo');
+  const melde = (t, err) => { m.textContent = t; m.classList.toggle('kerr', !!err); };
+  if (!mail) { melde('E-Mail angeben.', true); $('#kmail').focus(); return; }
+  if (!pw) { melde('Passwort angeben.', true); $('#kpw').focus(); return; }
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Anmelden …';
+  try {
+    const j = await kApi('/api/collections/users/auth-with-password', {method:'POST', body:{identity:mail, password:pw}, ohne:true});
+    const gleich = konto.user && konto.user.id === j.record.id;
+    konto = Object.assign(gleich ? konto : kNeu(), {token:j.token, tokZeit:Date.now(), user:{id:j.record.id, email:j.record.email, name:j.record.name || ''}});
+    kFehler = ''; kSave(); box0('offline');
+    await abgleich();
+    if (kSetHinweis && kZustand === 'ok') location.reload();
+  } catch(err) {
+    melde(err.netz ? 'Pi nicht erreichbar – bitte später nochmals versuchen.' : err.status === 400 ? 'E-Mail oder Passwort stimmt nicht.' : err.status === 429 ? 'Zu viele Versuche – bitte kurz warten.' : 'Anmelden fehlgeschlagen: ' + err.message, true);
+    b.disabled = false; b.textContent = 'Anmelden';
+  }
+});
+function box0(z) { const box = $('#konto'); if (box) box.innerHTML = ''; kZustand = z; kZeige(); }
+document.addEventListener('click', e => {
+  if (e.target.id === 'ksync') abgleich();
+  if (e.target.id === 'kout') { konto = Object.assign(kNeu(), {user:konto.user ? {email:konto.user.email} : null}); kSave(); kFehler = ''; kSetHinweis = false; box0('aus'); }
+  if (e.target.id === 'kreload') { e.preventDefault(); location.reload(); }
+});
+
+/* Jede Änderung an Routen, Favoriten und Einstellungen bemerken */
+{
+  const orig = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(k, v) {
+    orig.call(this, k, v);
+    if (this !== localStorage || kAnwenden || !konto.token || kZustand === 'abgelaufen') return;
+    if (k === RKEY || k === FKEY || k === 'kombiplaner') {
+      clearTimeout(kTimer);
+      kTimer = setTimeout(() => { if (kMerke()) abgleich(); }, k === 'kombiplaner' ? 3000 : 1200);
+    }
+  };
+}
+setInterval(() => { if (konto.token && document.visibilityState === 'visible' && kZustand !== 'abgelaufen') abgleich(); }, 5 * 60e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && konto.token && kZustand !== 'abgelaufen' && Date.now() - (konto.ok || 0) > 60e3) abgleich(); });
+addEventListener('online', () => { if (konto.token && kZustand !== 'abgelaufen') abgleich(); });
+kZeige();
+if (konto.token) setTimeout(abgleich, 1200);
 }
 </script>
 </body>
