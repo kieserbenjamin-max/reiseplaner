@@ -184,7 +184,7 @@ details.set summary{cursor:pointer;font-weight:600;min-height:32px}
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
   <div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div>
-  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap, CARTO. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
+  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, routing.openstreetmap.de) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
@@ -335,8 +335,16 @@ function energyShort(m) { const e = energy(m); return st.car.type === 'el' ? `${
 /* ---------- Karte ---------- */
 const map = L.map('map', {zoomControl:true}).setView([47.42, 8.2], 11);
 const swiss = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', {maxZoom:19, maxNativeZoom:18, attribution:'© swisstopo'}).addTo(map);
-const carto = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:19, attribution:'© OpenStreetMap, © CARTO'});
-L.control.layers({'Landeskarte':swiss, 'Strassenkarte':carto}).addTo(map);
+const wmts = id => `https://wmts.geo.admin.ch/1.0.0/${id}/default/current/3857/{z}/{x}/{y}.jpeg`;
+const BASE = {
+  'Landeskarte': swiss,
+  'Landeskarte grau': L.tileLayer(wmts('ch.swisstopo.pixelkarte-grau'), {maxZoom:19, maxNativeZoom:18, attribution:'© swisstopo'}),
+  'Luftbild': L.tileLayer(wmts('ch.swisstopo.swissimage'), {maxZoom:20, maxNativeZoom:19, attribution:'© swisstopo'}),
+  'Strassenkarte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'})
+};
+L.control.layers(BASE).addTo(map);
+if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
+map.on('baselayerchange', e => { st.layer = e.name; save(); });
 const layer = L.layerGroup().addTo(map);
 map.on('click', e => {
   const c = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
