@@ -226,7 +226,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <div id="konto"></div>
   <h2 class="sec-h">Gefährte</h2>
   <table><thead><tr><th>Gefährt</th><th>km/h</th><th>max. Min.<br>Zubringer</th><th>Puffer<br>Min.</th></tr></thead><tbody id="cfg"></tbody></table>
-  <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz. Rennvelo, Mountainbike und Wandern (Seite Touren) rechnen mit eigenen Tempi.</p>
+  <p class="hint" style="margin-top:8px">Puffer = Velo abschliessen, Trotti zusammenklappen, Parkplatz suchen, auf Taxi warten. Auto und Taxi rechnen mit der Fahrzeit auf dem Strassennetz. Rennvelo, Mountainbike, Wandern und Laufen (Seite Touren) rechnen mit eigenen Tempi.</p>
   <h2 class="sec-h">Dein Auto</h2>
   <div class="carset" id="carset"></div>
   <h2 class="sec-h">Tempo auf Touren</h2>
@@ -450,6 +450,7 @@ function fixSt() {
   st.on = Object.assign({}, DEF.on, st.on); st.on.fuss = true;
   st.cfg = st.cfg && typeof st.cfg === 'object' ? st.cfg : {};
   for (const k of IND) st.cfg[k] = Object.assign({}, DEF.cfg[k], st.cfg[k]);
+  st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5, laufen:10}, st.tcfg && typeof st.tcfg === 'object' ? st.tcfg : {});
 }
 fixSt();
 st.legs = st.legs.map(k => MODES[k] || k === 'mix' ? k : 'velo'); if (!Array.isArray(st.depots)) st.depots = [];
@@ -463,7 +464,7 @@ st.tdays = Object.assign({on:false, km:60}, st.tdays || {});
 st.rg = Object.assign({len:40, u:'km'}, st.rg || {});
 st.tpoi = Array.isArray(st.tpoi) ? st.tpoi : ['wasser', 'essen', 'aussicht', 'rast', 'velo', 'laden'];
 st.tcolor = st.tcolor || 'sport';
-st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5}, st.tcfg || {});
+st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5, laufen:10}, st.tcfg || {});
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- Formular ---------- */
@@ -1744,9 +1745,16 @@ const SPORTS = {
   renn:   {n:'Rennvelo', k:'renn', br:['fastbike'], vb:'Road', c:'#b91c1c', gm:'bicycling'},
   ebike:  {n:'E-Bike 25', k:'ebike25', br:['trekking'], vb:'Hybrid', c:'#0e7490', gm:'bicycling'},
   mtb:    {n:'Mountainbike', k:'mtb', br:['mtb-zossebart', 'trekking'], vb:'Mountain', c:'#9a3412', gm:'bicycling'},
-  wandern:{n:'Wandern', k:'wandern', br:['hiking-mountain', 'shortest'], vt:'pedestrian', c:'#6d28d9', gm:'walking'}
+  wandern:{n:'Wandern', k:'wandern', br:['hiking-mountain', 'shortest'], vt:'pedestrian', c:'#6d28d9', gm:'walking'},
+  laufen: {n:'Laufen', k:'laufen', br:['hiking-mountain', 'shortest'], vt:'pedestrian', c:'#be185d', gm:'walking'}
 };
-const tSpeed = (s, g) => s.k === 'wandern' ? speed('fuss', st.tcfg.wandern, g) : speed(s.k, st.cfg[s.k] ? st.cfg[s.k].v : st.tcfg[s.k], g);
+const FOOT = k => k === 'wandern' || k === 'laufen';
+/* Laufen: bergauf zählen 10 Höhenmeter etwa wie 100 m flach, leicht bergab etwas schneller, steil bergab wieder langsamer */
+function runSpeed(v, g) {
+  const f = g >= 0 ? 1 / (1 + 10 * g) : -g <= .06 ? 1 + 3 * -g : Math.max(.6, 1.18 - 4 * (-g - .06));
+  return Math.max(3, v * f);
+}
+const tSpeed = (s, g) => s.k === 'laufen' ? runSpeed(st.tcfg.laufen, g) : s.k === 'wandern' ? speed('fuss', st.tcfg.wandern, g) : speed(s.k, st.cfg[s.k] ? st.cfg[s.k].v : st.tcfg[s.k], g);
 const SURF = [['Asphalt', '#3f4a55'], ['Pflaster', '#8b95a1'], ['Kies/Schotter', '#c9a46a'], ['Naturweg', '#8a6a45'], ['Unbekannt', '#d5dbd8']];
 const WAYS = [['Veloweg', '#16a34a'], ['Nebenstrasse', '#60a5fa'], ['Strasse', '#f59e0b'], ['Hauptstrasse', '#dc2626'], ['Feldweg', '#a16207'], ['Pfad/Trail', '#7c3aed'], ['Andere', '#cbd5e1']];
 function surfOf(t) {
@@ -1801,6 +1809,40 @@ async function osrmTour(pts, s) {
   const prof = s.vt === 'pedestrian' ? 'foot' : 'bike'; const geo = []; let dist = 0, est = false;
   for (let i = 0; i < pts.length - 1; i++) { const r = await route(prof, pts[i], pts[i+1]); geo.push(...r.geo); dist += r.dist; est = est || r.est; }
   return {geo, dist, ways:null, est, src:est ? 'Schätzung (Luftlinie)' : 'OSRM'};
+}
+/* Belag und Wegart ohne BRouter: Linie mit Valhalla auf die Wege legen (trace_attributes) und
+   die Angaben der Wege in OSM-ähnliche Merkmale übersetzen, damit surfOf/wayOf gleich bleiben */
+const VSURF = {paved_smooth:'asphalt', paved:'asphalt', paved_rough:'sett', compacted:'compacted', gravel:'gravel', dirt:'ground', path:'ground', impassable:'ground'};
+const VUSE = {cycleway:'cycleway', footway:'footway', sidewalk:'footway', pedestrian_crossing:'footway', elevator:'footway', path:'path', mountain_bike:'path', steps:'steps', track:'track', living_street:'living_street', pedestrian:'pedestrian', bridleway:'bridleway', service_road:'service'};
+const VCLASS = {motorway:'motorway', trunk:'trunk', primary:'primary', secondary:'secondary', tertiary:'tertiary', unclassified:'unclassified', residential:'residential', service_other:'service'};
+const wcache = new Map();
+async function traceWays(geo, s) {
+  if (!geo || geo.length < 2) return null;
+  const key = (s.vt || 'bicycle') + geo.length + geo[0].join() + geo[geo.length - 1].join() + geo[geo.length >> 1].join();
+  if (wcache.has(key)) return wcache.get(key);
+  // in Stücke zu höchstens 1000 Punkten bzw. 80 km (Grenzen des Valhalla-Servers)
+  const parts = []; let cur = [geo[0]], len = 0;
+  for (let i = 1; i < geo.length; i++) {
+    len += hav({lat:geo[i-1][0], lon:geo[i-1][1]}, {lat:geo[i][0], lon:geo[i][1]}); cur.push(geo[i]);
+    if (cur.length >= 1000 || len > 80000) { parts.push(cur); cur = [geo[i]]; len = 0; }
+  }
+  if (cur.length > 1) parts.push(cur);
+  const rows = [];
+  try {
+    for (const g of parts) {
+      const q = {encoded_polyline:encode6(g.map(p => [p[0], p[1]])), costing:s.vt || 'bicycle', shape_match:'map_snap',
+        filters:{attributes:['edge.length', 'edge.surface', 'edge.road_class', 'edge.use', 'edge.sac_scale'], action:'include'}};
+      const d = await tfetch('https://valhalla1.openstreetmap.de/trace_attributes?json=' + encodeURIComponent(JSON.stringify(q)), 25000);
+      for (const e of d.edges || []) {
+        const t = {highway:VUSE[e.use] || VCLASS[e.road_class] || 'road'};
+        if (VSURF[e.surface]) t.surface = e.use === 'track' && e.surface === 'paved_rough' ? 'compacted' : VSURF[e.surface];
+        const sc = typeof e.sac_scale === 'number' ? SAC[e.sac_scale - 1] : e.sac_scale;
+        if (sc && sc !== 'none') t.sac_scale = sc;
+        rows.push({d:(+e.length || 0) * 1000, t});
+      }
+    }
+  } catch(e) { console.warn('Valhalla trace_attributes', e); return null; }
+  const out = rows.length ? rows : null; wcache.set(key, out); return out;
 }
 function profFromEle(geo, ele, dist) {
   if (!ele || ele.some(v => v == null)) return null;
@@ -1876,6 +1918,7 @@ $('#tfrm').addEventListener('submit', async e => {
     let r = await brouterTour(pts, s);
     if (!r) { status('BRouter antwortet nicht – versuche Valhalla…'); prog(.45); r = await valhallaTour(pts, s); }
     if (!r) { status('Versuche OSRM…'); prog(.55); r = await osrmTour(pts, s); }
+    if (!r.ways && !r.est) { status('Hole Belag und Wegarten (Valhalla)…'); prog(.6); r.ways = await traceWays(r.geo, s); if (r.ways) r.wsrc = 'Valhalla (Wege angenähert)'; }
     status('Hole Höhenprofil von swisstopo…'); prog(.7);
     const el = await elevation(r.geo, r.dist, 300) || profFromEle(r.geo, r.ele, r.dist);
     const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : r.dist / 1000 / tSpeed(s, 0) * 60;
@@ -1891,7 +1934,7 @@ $('#tfrm').addEventListener('submit', async e => {
   } finally { if (busyOn) setBusy(false); }
 });
 function bars(rows, cats, fn) {
-  if (!rows) return '<p class="hint">Belag und Wegarten liefert nur BRouter – der Dienst war gerade nicht erreichbar.</p>';
+  if (!rows) return '<p class="hint">Belag und Wegarten waren gerade nicht abrufbar (BRouter und Valhalla antworteten nicht). Später nochmals planen bzw. die Datei nochmals laden.</p>';
   const sum = {}; let tot2 = 0; for (const x of rows) { const c = fn(x.t); sum[c] = (sum[c] || 0) + x.d; tot2 += x.d; }
   const L2 = cats.filter(([n]) => sum[n] > 0).map(([n, c]) => [n, c, sum[n]]);
   return `<div class="sbar" role="img" aria-label="${L2.map(([n, , m]) => `${n} ${Math.round(m / tot2 * 100)} %`).join(', ')}">${L2.map(([n, c, m]) => `<i style="width:${(m / tot2 * 100).toFixed(2)}%;background:${c}" title="${n}"></i>`).join('')}</div>
@@ -1924,11 +1967,11 @@ function renderTour() {
   <p class="hint" style="margin:6px 0 0">Über das Profil fahren zeigt den Punkt auf der Karte. Ziehen (Maus oder Finger) wählt einen Abschnitt.</p>` : '<p class="hint">Kein Profil verfügbar.</p>'}
   <div id="tsel"></div>
   <div id="tleg"></div>
-  <h3 class="sub-h">Belag</h3>${T.gpx ? GPXNOWAYS : bars(r.ways, SURF, surfOf)}
-  <h3 class="sub-h">Wegarten</h3>${T.gpx ? GPXNOWAYS : bars(r.ways, WAYS, wayOf)}
+  <h3 class="sub-h">Belag</h3>${bars(r.ways, SURF, surfOf)}
+  <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
   <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" data-tact="rev">⇄ Umkehren</button>${T.gpx ? '' : `<a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a>`}</div>
   <div class="tbox"></div>
-  <p class="hint" style="margin-top:12px">Route: ${esc(r.src)} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
+  <p class="hint" style="margin-top:12px">Route: ${esc(r.src)}${r.wsrc ? ` · Belag/Wegarten: ${esc(r.wsrc)}` : ''} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
   if (el || T.segs) profChart();
   colorLegend();
 }
@@ -2193,15 +2236,15 @@ $('#tout').addEventListener('click', e => {
 /* ---------- Schwierigkeit und Steilstellen ---------- */
 const DIFF = [['Leicht', '#16a34a'], ['Mittel', '#d97706'], ['Schwer', '#dc2626']];
 // ab welcher Steigung (über mind. 100 m) eine Stelle als steil gilt, je Sportart
-const STEEP = {velo:10, ruhig:10, renn:8, ebike:12, mtb:15, wandern:25};
+const STEEP = {velo:10, ruhig:10, renn:8, ebike:12, mtb:15, wandern:25, laufen:12};
 // Leistungs-Kilometer: Grenzen leicht/mittel, mittel/schwer
-const DLIM = {velo:[30, 70], ruhig:[30, 70], renn:[60, 120], ebike:[45, 100], mtb:[20, 50], wandern:[12, 25]};
+const DLIM = {velo:[30, 70], ruhig:[30, 70], renn:[60, 120], ebike:[45, 100], mtb:[20, 50], wandern:[12, 25], laufen:[15, 30]};
 const SAC = ['hiking', 'mountain_hiking', 'demanding_mountain_hiking', 'alpine_hiking', 'demanding_alpine_hiking', 'difficult_alpine_hiking'];
 const SACN = ['Wanderweg (gelb)', 'Bergwanderweg (weiss-rot-weiss)', 'Bergwanderweg (weiss-rot-weiss, anspruchsvoll)', 'Alpinwanderweg (weiss-blau-weiss)', 'Alpinwanderweg (weiss-blau-weiss)', 'Alpinwanderweg (weiss-blau-weiss)'];
 function steepParts() {
   T.steep = null; T.maxG = null; if (!T.el) return;
   // Steigung über gleitende Fenster, damit einzelne Messpunkte (Brücken, Böschungen) nicht als Steilstelle zählen
-  const {pd, pz} = T.el, thr = STEEP[T.sk] || 10, raw = [], W = 150, MINL = T.sk === 'wandern' ? 150 : 200;
+  const {pd, pz} = T.el, thr = STEEP[T.sk] || 10, raw = [], W = 150, MINL = FOOT(T.sk) ? 150 : 200;
   const grade = w => { const out = []; for (let i = 0, j = 0; i < pd.length; i++) { while (j < pd.length && pd[j] - pd[i] < w) j++; if (j >= pd.length) break; out.push({m0:pd[i], m1:pd[j], g:(pz[j] - pz[i]) / (pd[j] - pd[i]) * 100}); } return out; };
   for (const x of grade(W)) if (Math.abs(x.g) >= thr) raw.push({m0:x.m0, m1:x.m1, dir:Math.sign(x.g), mx:Math.abs(x.g)});
   T.maxG = grade(300).reduce((a, x) => Math.abs(x.g) > Math.abs(a) ? x.g : a, 0); // steilste Stelle über 300 m
@@ -2213,7 +2256,7 @@ function steepParts() {
 function difficulty() {
   const k = T.sk, km1 = T.r.dist / 1000, up = T.el ? T.el.up : 0, down = T.el ? T.el.down : 0, why = [];
   const [l1, l2] = DLIM[k] || DLIM.velo;
-  const lkm = k === 'wandern' ? km1 + up / 100 + down / 150 : k === 'ebike' ? km1 + up / 250 : km1 + up / 100;
+  const lkm = k === 'wandern' ? km1 + up / 100 + down / 150 : k === 'laufen' ? km1 + up / 100 + down / 200 : k === 'ebike' ? km1 + up / 250 : km1 + up / 100;
   let lvl = lkm < l1 ? 0 : lkm < l2 ? 1 : 2;
   why.push(`${Math.round(lkm)} Leistungs-km`);
   if (T.maxG != null && k !== 'wandern') {
@@ -2221,7 +2264,7 @@ function difficulty() {
     if (g >= 16 + b) lvl = 2; else if (g >= 10 + b) lvl = Math.max(lvl, 1);
     if (g >= 6) why.push(`steilste Stelle ${Math.round(g)} % (über 300 m)`);
   }
-  if (k === 'wandern' && T.r.ways) {
+  if (FOOT(k) && T.r.ways) {
     const sac = Math.max(-1, ...T.r.ways.map(w => SAC.indexOf(w.t.sac_scale)));
     if (sac >= 0) { why.push(SACN[sac]); if (sac >= 2) lvl = 2; else if (sac >= 1) lvl = Math.max(lvl, 1); }
   }
@@ -2232,9 +2275,9 @@ function difficulty() {
 function steepHtml() {
   if (!T.el) return '<p class="hint">Ohne Höhenprofil lassen sich keine Steilstellen finden.</p>';
   const thr = STEEP[T.sk] || 10, l = T.steep || [];
-  if (!l.length) return `<p class="hint">Keine Steilstellen ab ${thr} % über mindestens ${T.sk === 'wandern' ? 150 : 200} m.</p>`;
+  if (!l.length) return `<p class="hint">Keine Steilstellen ab ${thr} % über mindestens ${FOOT(T.sk) ? 150 : 200} m.</p>`;
   const lg = l.reduce((a, x) => x.len > a.len ? x : a, l[0]);
-  return `<p class="hint" style="margin:0">${l.length} ${l.length === 1 ? 'Steilstelle' : 'Steilstellen'} ab ${thr} % (mind. ${T.sk === 'wandern' ? 150 : 200} m), längste ${Math.round(lg.len / 10) * 10} m mit Ø ${Math.round(Math.abs(lg.avg))} % ${lg.dir > 0 ? 'bergauf' : 'bergab'}. Antippen zeigt den Abschnitt.</p>
+  return `<p class="hint" style="margin:0">${l.length} ${l.length === 1 ? 'Steilstelle' : 'Steilstellen'} ab ${thr} % (mind. ${FOOT(T.sk) ? 150 : 200} m), längste ${Math.round(lg.len / 10) * 10} m mit Ø ${Math.round(Math.abs(lg.avg))} % ${lg.dir > 0 ? 'bergauf' : 'bergab'}. Antippen zeigt den Abschnitt.</p>
   <ul class="steepl">${l.map((x, i) => `<li><button type="button" data-steep="${i}"><b>km ${(x.m0 / 1000).toFixed(1)}</b><span>${x.dir > 0 ? '↗ bergauf' : '↘ bergab'}, ${Math.round(x.len / 10) * 10} m<small>Ø ${Math.round(Math.abs(x.avg))} %, bis ${Math.round(x.mx)} %</small></span><span class="gv">${Math.round(Math.abs(x.avg))} %</span></button></li>`).join('')}</ul>`;
 }
 function steepMarks() {
@@ -2253,7 +2296,7 @@ const POIS = {
   laden:   {n:'E-Bike laden', i:'🔌', c:'#ca8a04', r:300, ebike:true, q:['nwr["amenity"="charging_station"]["bicycle"="yes"]']}
 };
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
-const poiCats = () => Object.keys(POIS).filter(k => (!POIS[k].bike || T.sk !== 'wandern') && (!POIS[k].ebike || T.sk === 'ebike'));
+const poiCats = () => Object.keys(POIS).filter(k => (!POIS[k].bike || !FOOT(T.sk)) && (!POIS[k].ebike || T.sk === 'ebike'));
 function poiCat(t) {
   if (t.amenity === 'drinking_water' || ((t.amenity === 'fountain' || t.man_made === 'water_tap') && t.drinking_water === 'yes')) return 'wasser';
   if (/^(restaurant|cafe|biergarten)$/.test(t.amenity) || /hut$/.test(t.tourism || '')) return 'essen';
@@ -2411,7 +2454,6 @@ $('#tout').addEventListener('click', e => {
 });
 
 /* ---------- GPX-Datei laden ---------- */
-const GPXNOWAYS = '<p class="hint">Belag und Wegarten gibt es nur für hier geplante Touren, nicht für geladene GPX-Dateien.</p>';
 function encode6(g) {
   let out = '', pl = 0, pn = 0;
   const e = v => { v = v < 0 ? ~(v << 1) : v << 1; let s2 = ''; while (v >= 32) { s2 += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return s2 + String.fromCharCode(v + 63); };
@@ -2440,7 +2482,9 @@ async function gpxTour(geo, ele, name) {
     let dist = 0; for (let i = 1; i < geo.length; i++) dist += hav({lat:geo[i-1][0], lon:geo[i-1][1]}, {lat:geo[i][0], lon:geo[i][1]});
     const s = SPORTS[st.tsport] || SPORTS.velo;
     status('Hole Höhenprofil von swisstopo…'); prog(.4);
-    const r = {geo, ele, dist, ways:null, src:`GPX-Datei «${name}»`};
+    status('Hole Belag und Wegarten (Valhalla)…'); prog(.2);
+    const ways = await traceWays(geo, s);
+    const r = {geo, ele, dist, ways, src:`GPX-Datei «${name}»`, wsrc:ways ? 'Valhalla (Datei auf die Wege gelegt, angenähert)' : null};
     const el = await elevation(geo, dist, 300) || profFromEle(geo, ele, dist);
     const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : dist / 1000 / tSpeed(s, 0) * 60;
     const A = {lat:geo[0][0], lon:geo[0][1], name:'Start'}, B = {lat:geo[geo.length - 1][0], lon:geo[geo.length - 1][1], name:'Ziel'};
@@ -2519,7 +2563,7 @@ $('#rlist').addEventListener('click', async e => {
 });
 /* Einstellungen: Tempo Touren, Sicherung */
 function renderTcfg() {
-  $('#tcfg').innerHTML = [['renn', 'Rennvelo km/h'], ['mtb', 'Mountainbike km/h'], ['wandern', 'Wandern km/h']].map(([k, n]) => `<label>${n}<input type="number" step="0.5" min="1" data-tc="${k}" value="${st.tcfg[k]}"></label>`).join('');
+  $('#tcfg').innerHTML = [['renn', 'Rennvelo km/h'], ['mtb', 'Mountainbike km/h'], ['wandern', 'Wandern km/h'], ['laufen', 'Laufen km/h']].map(([k, n]) => `<label>${n}<input type="number" step="0.5" min="1" data-tc="${k}" value="${st.tcfg[k]}"></label>`).join('');
 }
 $('#tcfg').addEventListener('change', e => { const k = e.target.dataset.tc; const v = parseFloat(e.target.value); if (k && v > 0) { st.tcfg[k] = v; save(); } });
 renderTcfg();
@@ -2556,7 +2600,7 @@ $('#imp').addEventListener('change', async e => {
 const PAGES = {
   unterwegs:{t:'Unterwegs', s:'Velo, Trotti, Auto, Taxi und ÖV in einer Reise kombinieren – mit Gefährt-Wechsel unterwegs, echten Fahrplandaten und Karte.',
     pic:`<svg viewBox="0 0 300 74"><path d="M14 56 C60 56 70 20 120 22 S180 52 214 44 S262 18 288 18" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/><path d="M14 56 C60 56 70 20 120 22" fill="none" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/><path d="M120 22 C160 23 180 52 214 44" fill="none" stroke="#ff6b5f" stroke-width="5" stroke-linecap="round"/><path d="M214 44 C240 38 262 18 288 18" fill="none" stroke="#e6f5c8" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 9"/><g fill="#00463c" stroke="#fff" stroke-width="3"><circle cx="14" cy="56" r="7"/><circle cx="120" cy="22" r="7"/><circle cx="214" cy="44" r="7"/><circle cx="288" cy="18" r="7" fill="#fff"/></g></svg>`},
-  touren:{t:'Touren', s:'Velo- und Wandertouren nach Sportart – mit Höhenprofil, Belag, Wegarten und GPX für Garmin, Wahoo oder Komoot.',
+  touren:{t:'Touren', s:'Velo-, Lauf- und Wandertouren nach Sportart – mit Höhenprofil, Belag, Wegarten und GPX für Garmin, Wahoo oder Komoot.',
     pic:`<svg viewBox="0 0 300 74"><path d="M0 74 L46 30 L72 48 L118 8 L160 44 L188 26 L232 56 L262 36 L300 60 V74Z" fill="#ead9c6" fill-opacity=".22"/><path d="M0 74 L60 50 L96 60 L140 34 L180 58 L220 44 L260 62 L300 52 V74Z" fill="#ead9c6" fill-opacity=".35"/><path d="M8 66 C40 60 52 40 80 44 S118 16 140 22 S190 50 214 46 S262 32 292 40" fill="none" stroke="#f6c177" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="8" cy="66" r="5" fill="#f6c177"/><circle cx="292" cy="40" r="5" fill="#fff"/></svg>`},
   routen:{t:'Meine Routen', s:'Gespeicherte Routen und Sammlungen – öffnen, teilen oder als GPX herunterladen.',
     pic:`<svg viewBox="0 0 300 74"><g fill="#fff" stroke="#9fb7aa" stroke-width="1.5"><rect x="150" y="8" width="130" height="34" rx="8"/><rect x="130" y="22" width="130" height="34" rx="8"/><rect x="110" y="36" width="130" height="34" rx="8"/></g><path d="M124 56 C150 46 170 62 196 50 S226 48 230 46" fill="none" stroke="#15803d" stroke-width="3.5" stroke-linecap="round"/><path d="M252 36 h14 v24 l-7 -5 l-7 5z" fill="#00463c"/></svg>`},
