@@ -2091,7 +2091,7 @@ async function loadWeather() {
     const t0 = T.t0 + i * 86400, tDay0 = T.tAt(d.m0);
     const at = m => ({ts:t0 + (T.tAt(m) - tDay0) * 60, p:T.at(m)});
     if (T.days) { smp.push({...at(d.m0), label:`Tag ${i + 1}, Start`}); smp.push({...at(d.m1), label:`Tag ${i + 1}, bis ${d.to}`}); }
-    else { smp.push({...at(0), label:`Start ${T.A.name}`}); smp.push({...at(T.r.dist / 2), label:'Halbzeit'}); smp.push({...at(T.r.dist), label:T.round ? `Zurück in ${T.A.name}` : `Ziel ${T.B.name}`}); }
+    else { smp.push({...at(0), label:T.gpx ? 'Start' : `Start ${T.A.name}`}); smp.push({...at(T.r.dist / 2), label:'Halbzeit'}); smp.push({...at(T.r.dist), label:T.gpx ? (T.round ? 'Zurück am Start' : 'Ziel') : T.round ? `Zurück in ${T.A.name}` : `Ziel ${T.B.name}`}); }
   });
   const list = smp.slice(0, 10);
   try {
@@ -2200,19 +2200,15 @@ const SAC = ['hiking', 'mountain_hiking', 'demanding_mountain_hiking', 'alpine_h
 const SACN = ['Wanderweg (gelb)', 'Bergwanderweg (weiss-rot-weiss)', 'Bergwanderweg (weiss-rot-weiss, anspruchsvoll)', 'Alpinwanderweg (weiss-blau-weiss)', 'Alpinwanderweg (weiss-blau-weiss)', 'Alpinwanderweg (weiss-blau-weiss)'];
 function steepParts() {
   T.steep = null; T.maxG = null; if (!T.el) return;
-  const {pd, pz} = T.el, thr = STEEP[T.sk] || 10, raw = []; let maxG = 0;
-  for (let i = 0, j = 0; i < pd.length; i++) {
-    while (j < pd.length && pd[j] - pd[i] < 100) j++;
-    if (j >= pd.length) break;
-    const g = (pz[j] - pz[i]) / (pd[j] - pd[i]) * 100;
-    if (Math.abs(g) > Math.abs(maxG)) maxG = g;
-    if (Math.abs(g) >= thr) raw.push({m0:pd[i], m1:pd[j], dir:Math.sign(g), mx:Math.abs(g)});
-  }
-  T.maxG = maxG;
+  // Steigung über gleitende Fenster, damit einzelne Messpunkte (Brücken, Böschungen) nicht als Steilstelle zählen
+  const {pd, pz} = T.el, thr = STEEP[T.sk] || 10, raw = [], W = 150, MINL = T.sk === 'wandern' ? 150 : 200;
+  const grade = w => { const out = []; for (let i = 0, j = 0; i < pd.length; i++) { while (j < pd.length && pd[j] - pd[i] < w) j++; if (j >= pd.length) break; out.push({m0:pd[i], m1:pd[j], g:(pz[j] - pz[i]) / (pd[j] - pd[i]) * 100}); } return out; };
+  for (const x of grade(W)) if (Math.abs(x.g) >= thr) raw.push({m0:x.m0, m1:x.m1, dir:Math.sign(x.g), mx:Math.abs(x.g)});
+  T.maxG = grade(300).reduce((a, x) => Math.abs(x.g) > Math.abs(a) ? x.g : a, 0); // steilste Stelle über 300 m
   const out = [];
-  for (const x of raw) { const l = out[out.length - 1]; if (l && l.dir === x.dir && x.m0 - l.m1 < 50) { l.m1 = Math.max(l.m1, x.m1); l.mx = Math.max(l.mx, x.mx); } else out.push({...x}); }
+  for (const x of raw) { const l = out[out.length - 1]; if (l && l.dir === x.dir && x.m0 - l.m1 < 150) { l.m1 = Math.max(l.m1, x.m1); l.mx = Math.max(l.mx, x.mx); } else out.push({...x}); }
   out.forEach(x => { x.len = x.m1 - x.m0; x.avg = (T.zAt(x.m1) - T.zAt(x.m0)) / (x.len || 1) * 100; });
-  T.steep = out.filter(x => x.len >= 100 && Math.abs(x.avg) >= thr * .8);
+  T.steep = out.filter(x => x.len >= MINL && Math.abs(x.avg) >= thr * .8);
 }
 function difficulty() {
   const k = T.sk, km1 = T.r.dist / 1000, up = T.el ? T.el.up : 0, down = T.el ? T.el.down : 0, why = [];
@@ -2222,8 +2218,8 @@ function difficulty() {
   why.push(`${Math.round(lkm)} Leistungs-km`);
   if (T.maxG != null && k !== 'wandern') {
     const g = Math.abs(T.maxG), b = k === 'mtb' ? 5 : 0;
-    if (g >= 18 + b) lvl = 2; else if (g >= 12 + b) lvl = Math.max(lvl, 1);
-    if (g >= 8) why.push(`steilste Stelle ${Math.round(g)} %`);
+    if (g >= 16 + b) lvl = 2; else if (g >= 10 + b) lvl = Math.max(lvl, 1);
+    if (g >= 6) why.push(`steilste Stelle ${Math.round(g)} % (über 300 m)`);
   }
   if (k === 'wandern' && T.r.ways) {
     const sac = Math.max(-1, ...T.r.ways.map(w => SAC.indexOf(w.t.sac_scale)));
@@ -2236,9 +2232,9 @@ function difficulty() {
 function steepHtml() {
   if (!T.el) return '<p class="hint">Ohne Höhenprofil lassen sich keine Steilstellen finden.</p>';
   const thr = STEEP[T.sk] || 10, l = T.steep || [];
-  if (!l.length) return `<p class="hint">Keine Steilstellen ab ${thr} % über mindestens 100 m.</p>`;
+  if (!l.length) return `<p class="hint">Keine Steilstellen ab ${thr} % über mindestens ${T.sk === 'wandern' ? 150 : 200} m.</p>`;
   const lg = l.reduce((a, x) => x.len > a.len ? x : a, l[0]);
-  return `<p class="hint" style="margin:0">${l.length} ${l.length === 1 ? 'Steilstelle' : 'Steilstellen'} ab ${thr} %, längste ${Math.round(lg.len / 10) * 10} m mit Ø ${Math.round(Math.abs(lg.avg))} % ${lg.dir > 0 ? 'bergauf' : 'bergab'}. Antippen zeigt den Abschnitt.</p>
+  return `<p class="hint" style="margin:0">${l.length} ${l.length === 1 ? 'Steilstelle' : 'Steilstellen'} ab ${thr} % (mind. ${T.sk === 'wandern' ? 150 : 200} m), längste ${Math.round(lg.len / 10) * 10} m mit Ø ${Math.round(Math.abs(lg.avg))} % ${lg.dir > 0 ? 'bergauf' : 'bergab'}. Antippen zeigt den Abschnitt.</p>
   <ul class="steepl">${l.map((x, i) => `<li><button type="button" data-steep="${i}"><b>km ${(x.m0 / 1000).toFixed(1)}</b><span>${x.dir > 0 ? '↗ bergauf' : '↘ bergab'}, ${Math.round(x.len / 10) * 10} m<small>Ø ${Math.round(Math.abs(x.avg))} %, bis ${Math.round(x.mx)} %</small></span><span class="gv">${Math.round(Math.abs(x.avg))} %</span></button></li>`).join('')}</ul>`;
 }
 function steepMarks() {
@@ -2259,19 +2255,21 @@ const POIS = {
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const poiCats = () => Object.keys(POIS).filter(k => (!POIS[k].bike || T.sk !== 'wandern') && (!POIS[k].ebike || T.sk === 'ebike'));
 function poiCat(t) {
-  if (t.amenity === 'drinking_water' || t.drinking_water === 'yes') return 'wasser';
+  if (t.amenity === 'drinking_water' || ((t.amenity === 'fountain' || t.man_made === 'water_tap') && t.drinking_water === 'yes')) return 'wasser';
   if (/^(restaurant|cafe|biergarten)$/.test(t.amenity) || /hut$/.test(t.tourism || '')) return 'essen';
   if (t.tourism === 'viewpoint') return 'aussicht';
   if (t.tourism === 'picnic_site' || t.amenity === 'shelter' || t.leisure === 'firepit') return 'rast';
   if (t.shop === 'bicycle' || t.amenity === 'bicycle_repair_station') return 'velo';
-  if (t.amenity === 'charging_station') return 'laden';
+  if (t.amenity === 'charging_station' && /yes|designated/.test(t.bicycle || '')) return 'laden';
   return null;
 }
 async function loadPois() {
   const box = $('#tpoi'); if (!box || !T) return;
   const my = T, cats = poiCats();
   const line = simplify(T.r.geo, 120).map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',');
-  const q = `[out:json][timeout:25];(${cats.flatMap(k => POIS[k].q.map(x => `${x}(around:${POIS[k].r},${line});`)).join('')});out center tags 400;`;
+  // eine einzige Abfrage mit dem grössten Umkreis; Art und Abstand werden danach hier geprüft
+  const R = Math.max(...cats.map(k => POIS[k].r));
+  const q = `[out:json][timeout:25];nwr(around:${R},${line})[~"^(amenity|tourism|shop|leisure|man_made)$"~"^(drinking_water|fountain|water_tap|restaurant|cafe|biergarten|alpine_hut|wilderness_hut|viewpoint|picnic_site|shelter|firepit|bicycle|bicycle_repair_station|charging_station)$"];out center tags 500;`;
   let d = null, last;
   for (const u of OVERPASS) {
     try {
@@ -2282,7 +2280,7 @@ async function loadPois() {
     } catch(e) { last = e; }
   }
   if (my !== T) return;
-  if (!d) { box.innerHTML = '<p class="hint">Highlights gerade nicht erreichbar (OpenStreetMap-Abfrage). Später nochmals «Tour planen».</p>'; return; }
+  if (!d) { box.innerHTML = `<p class="hint">Highlights gerade nicht erreichbar (OpenStreetMap-Abfrage${last && last.message ? ': ' + esc(last.message) : ''}).</p><div class="acts"><button type="button" data-poiretry="1">Nochmals suchen</button></div>`; return; }
   const g = T.r.geo, seen = new Set(), list = [];
   for (const x of d.elements) {
     const t = x.tags || {}, c = poiCat(t); if (!c || !cats.includes(c)) continue;
@@ -2313,6 +2311,7 @@ $('#tout').addEventListener('change', e => {
   st.tpoi = e.target.checked ? [...new Set([...st.tpoi, k])] : st.tpoi.filter(x => x !== k); save(); renderPois();
 });
 $('#tout').addEventListener('click', e => {
+  if (T && e.target.closest('[data-poiretry]')) { $('#tpoi').innerHTML = '<p class="hint">Suche Brunnen, Einkehr, Aussichtspunkte…</p>'; loadPois(); return; }
   if (!T || !T.pois) return;
   const a = e.target.closest('[data-poiadd]');
   if (a) { // als Wegpunkt an der richtigen Stelle einfügen
