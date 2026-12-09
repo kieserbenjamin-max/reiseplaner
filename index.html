@@ -2269,7 +2269,10 @@ async function loadPois() {
   const line = simplify(T.r.geo, 120).map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',');
   // eine einzige Abfrage mit dem grössten Umkreis; Art und Abstand werden danach hier geprüft
   const R = Math.max(...cats.map(k => POIS[k].r));
-  const q = `[out:json][timeout:25];nwr(around:${R},${line})[~"^(amenity|tourism|shop|leisure|man_made)$"~"^(drinking_water|fountain|water_tap|restaurant|cafe|biergarten|alpine_hut|wilderness_hut|viewpoint|picnic_site|shelter|firepit|bicycle|bicycle_repair_station|charging_station)$"];out center tags 500;`;
+  const la = T.r.geo.map(p => p[0]), lo = T.r.geo.map(p => p[1]), pad = .01;
+  const bb = [Math.min(...la) - pad, Math.min(...lo) - pad, Math.max(...la) + pad, Math.max(...lo) + pad].map(v => v.toFixed(4)).join(',');
+  const sub = [['amenity', 'drinking_water|fountain|restaurant|cafe|biergarten|shelter|bicycle_repair_station|charging_station'], ['tourism', 'alpine_hut|wilderness_hut|viewpoint|picnic_site'], ['shop', 'bicycle'], ['leisure', 'firepit'], ['man_made', 'water_tap']];
+  const q = `[out:json][timeout:25][bbox:${bb}];(${sub.map(([k, v]) => `nwr["${k}"~"^(${v})$"](around:${R},${line});`).join('')});out center tags 500;`;
   let d = null, last;
   for (const u of OVERPASS) {
     try {
@@ -2277,7 +2280,7 @@ async function loadPois() {
       const r = await fetch(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctl.signal}).finally(() => clearTimeout(to));
       if (!r.ok) throw new Error('HTTP ' + r.status);
       d = await r.json(); if (!Array.isArray(d.elements)) throw new Error('leer'); break;
-    } catch(e) { last = e; }
+    } catch(e) { last = e; await new Promise(z => setTimeout(z, 1500)); }
   }
   if (my !== T) return;
   if (!d) { box.innerHTML = `<p class="hint">Highlights gerade nicht erreichbar (OpenStreetMap-Abfrage${last && last.message ? ': ' + esc(last.message) : ''}).</p><div class="acts"><button type="button" data-poiretry="1">Nochmals suchen</button></div>`; return; }
