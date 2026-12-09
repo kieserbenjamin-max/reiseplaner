@@ -2266,13 +2266,19 @@ function poiCat(t) {
 async function loadPois() {
   const box = $('#tpoi'); if (!box || !T) return;
   const my = T, cats = poiCats();
-  const line = simplify(T.r.geo, 120).map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',');
-  // eine einzige Abfrage mit dem grössten Umkreis; Art und Abstand werden danach hier geprüft
-  const R = Math.max(...cats.map(k => POIS[k].r));
-  const la = T.r.geo.map(p => p[0]), lo = T.r.geo.map(p => p[1]), pad = .01;
-  const bb = [Math.min(...la) - pad, Math.min(...lo) - pad, Math.max(...la) + pad, Math.max(...lo) + pad].map(v => v.toFixed(4)).join(',');
+  // schnelle Abfrage: kleine Kartenausschnitte (je ca. 5 km Route) statt eines Umkreises um die ganze Linie;
+  // Art und Abstand zur Route werden danach hier geprüft
+  const R = Math.max(...cats.map(k => POIS[k].r)), g0 = T.r.geo, boxes = [];
+  const dLa = (R + 50) / 111320, dLo = (R + 50) / (111320 * Math.cos(g0[0][0] * Math.PI / 180));
+  let bx = null, from = 0;
+  for (let i = 0; i < g0.length; i++) {
+    const [a, b] = g0[i];
+    bx = bx ? [Math.min(bx[0], a), Math.min(bx[1], b), Math.max(bx[2], a), Math.max(bx[3], b)] : [a, b, a, b];
+    if (T.cum[i] - from > 5000 || i === g0.length - 1) { boxes.push(bx); bx = [a, b, a, b]; from = T.cum[i]; }
+  }
+  const bbs = boxes.map(b => [b[0] - dLa, b[1] - dLo, b[2] + dLa, b[3] + dLo].map(v => v.toFixed(4)).join(','));
   const sub = [['amenity', 'drinking_water|fountain|restaurant|cafe|biergarten|shelter|bicycle_repair_station|charging_station'], ['tourism', 'alpine_hut|wilderness_hut|viewpoint|picnic_site'], ['shop', 'bicycle'], ['leisure', 'firepit'], ['man_made', 'water_tap']];
-  const q = `[out:json][timeout:25][bbox:${bb}];(${sub.map(([k, v]) => `nwr["${k}"~"^(${v})$"](around:${R},${line});`).join('')});out center tags 500;`;
+  const q = `[out:json][timeout:25];(${bbs.flatMap(bb => sub.map(([k, v]) => `nwr["${k}"~"^(${v})$"](${bb});`)).join('')});out center tags 1500;`;
   let d = null, last;
   for (const u of OVERPASS) {
     try {
@@ -2288,11 +2294,18 @@ async function loadPois() {
   for (const x of d.elements) {
     const t = x.tags || {}, c = poiCat(t); if (!c || !cats.includes(c)) continue;
     const P = {lat:x.lat ?? x.center?.lat, lon:x.lon ?? x.center?.lon}; if (P.lat == null) continue;
-    let bi = 0, bd = Infinity; for (let i = 0; i < g.length; i++) { const dd = hav(P, {lat:g[i][0], lon:g[i][1]}); if (dd < bd) { bd = dd; bi = i; } }
-    if (bd > POIS[c].r + 60) continue;
-    const name = t.name || POIS[c].n, key = c + '|' + name + '|' + Math.round(T.cum[bi] / 150);
+    // nächster Punkt auf der Linie (Projektion auf jedes Teilstück, flach gerechnet)
+    const kx = 111320 * Math.cos(P.lat * Math.PI / 180), ky = 111320; let bd = Infinity, bm = 0;
+    for (let i = 1; i < g.length; i++) {
+      const ax = (g[i-1][1] - P.lon) * kx, ay = (g[i-1][0] - P.lat) * ky, bx2 = (g[i][1] - P.lon) * kx, by = (g[i][0] - P.lat) * ky;
+      const dx = bx2 - ax, dy = by - ay, L2 = dx * dx + dy * dy, u = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+      const ex = ax + u * dx, ey = ay + u * dy, dd = Math.hypot(ex, ey);
+      if (dd < bd) { bd = dd; bm = T.cum[i-1] + u * (T.cum[i] - T.cum[i-1]); }
+    }
+    if (bd > POIS[c].r + 30) continue;
+    const name = t.name || POIS[c].n, key = c + '|' + name + '|' + Math.round(bm / 150);
     if (seen.has(key)) continue; seen.add(key);
-    list.push({...P, c, name, named:!!t.name, d:Math.round(bd), m:T.cum[bi], extra:[t.opening_hours ? 'Öffnungszeiten: ' + t.opening_hours : '', t.ele ? t.ele + ' m ü. M.' : ''].filter(Boolean).join(' · ')});
+    list.push({...P, c, name, named:!!t.name, d:Math.round(bd), m:bm, extra:[t.opening_hours ? 'Öffnungszeiten: ' + t.opening_hours : '', t.ele ? t.ele + ' m ü. M.' : ''].filter(Boolean).join(' · ')});
   }
   list.sort((a, b) => a.m - b.m);
   T.pois = list; renderPois();
