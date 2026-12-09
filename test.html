@@ -2278,16 +2278,27 @@ async function loadPois() {
   }
   const bbs = boxes.map(b => [b[0] - dLa, b[1] - dLo, b[2] + dLa, b[3] + dLo].map(v => v.toFixed(4)).join(','));
   const sub = [['amenity', 'drinking_water|fountain|restaurant|cafe|biergarten|shelter|bicycle_repair_station|charging_station'], ['tourism', 'alpine_hut|wilderness_hut|viewpoint|picnic_site'], ['shop', 'bicycle'], ['leisure', 'firepit'], ['man_made', 'water_tap']];
-  const q = `[out:json][timeout:25];(${bbs.flatMap(bb => sub.map(([k, v]) => `nwr["${k}"~"^(${v})$"](${bb});`)).join('')});out center tags 1500;`;
-  let d = null, last;
-  for (const u of OVERPASS) {
-    try {
-      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
-      const r = await fetch(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctl.signal}).finally(() => clearTimeout(to));
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      d = await r.json(); if (!Array.isArray(d.elements)) throw new Error('leer'); break;
-    } catch(e) { last = e; await new Promise(z => setTimeout(z, 1500)); }
+  const qOf = bl => `[out:json][timeout:25];(${bl.flatMap(bb => sub.map(([k, v]) => `nwr["${k}"~"^(${v})$"](${bb});`)).join('')});out center tags 1500;`;
+  let last, partial = false;
+  const ask = async q => {
+    for (const u of OVERPASS) {
+      try {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+        const r = await fetch(u, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctl.signal}).finally(() => clearTimeout(to));
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const j = await r.json(); if (!Array.isArray(j.elements)) throw new Error('leere Antwort'); return j.elements;
+      } catch(e) { last = e; await new Promise(z => setTimeout(z, 1200)); }
+    }
+    return null;
+  };
+  // zuerst alles in einer Abfrage; klappt das nicht, in Stücken zu drei Ausschnitten (zeigt auch Teilergebnisse)
+  let els = await ask(qOf(bbs));
+  if (!els && bbs.length > 3) {
+    els = []; let ok = 0;
+    for (let i = 0; i < bbs.length; i += 3) { if (my !== T) return; const e2 = await ask(qOf(bbs.slice(i, i + 3))); if (e2) { els.push(...e2); ok++; } else partial = true; }
+    if (!ok) els = null;
   }
+  const d = els ? {elements:[...new Map(els.map(x => [x.type + x.id, x])).values()]} : null;
   if (my !== T) return;
   if (!d) { box.innerHTML = `<p class="hint">Highlights gerade nicht erreichbar (OpenStreetMap-Abfrage${last && last.message ? ': ' + esc(last.message) : ''}).</p><div class="acts"><button type="button" data-poiretry="1">Nochmals suchen</button></div>`; return; }
   const g = T.r.geo, seen = new Set(), list = [];
@@ -2308,7 +2319,7 @@ async function loadPois() {
     list.push({...P, c, name, named:!!t.name, d:Math.round(bd), m:bm, extra:[t.opening_hours ? 'Öffnungszeiten: ' + t.opening_hours : '', t.ele ? t.ele + ' m ü. M.' : ''].filter(Boolean).join(' · ')});
   }
   list.sort((a, b) => a.m - b.m);
-  T.pois = list; renderPois();
+  T.pois = list; T.poiPartial = partial; renderPois();
 }
 function renderPois() {
   const box = $('#tpoi'); if (!box || !T || !T.pois) return;
@@ -2316,7 +2327,7 @@ function renderPois() {
   const vis = T.pois.filter(p => st.tpoi.includes(p.c));
   box.innerHTML = `<div class="chips" role="group" aria-label="Highlights zeigen">${cats.map(k => `<label class="chip" style="--c:${POIS[k].c}"><input type="checkbox" data-poic="${k}" ${st.tpoi.includes(k) ? 'checked' : ''}><span>${POIS[k].i} ${POIS[k].n} (${cnt(k)})</span></label>`).join('')}</div>
     ${vis.length ? `<ul class="poil">${vis.slice(0, 80).map(p => `<li data-poi="${T.pois.indexOf(p)}" style="--c:${POIS[p.c].c}"><b class="km">km ${(p.m / 1000).toFixed(1)}</b><span class="pi" aria-hidden="true">${POIS[p.c].i}</span><span>${esc(p.name)}<small>${POIS[p.c].n}${p.d > 30 ? ` · ${p.d} m neben der Route` : ''}${p.extra ? ' · ' + esc(p.extra) : ''}</small></span>${T.gpx ? '<span></span>' : `<button type="button" data-poiadd="${T.pois.indexOf(p)}" title="Als Wegpunkt in die Tour aufnehmen">+ Wegpunkt</button>`}</li>`).join('')}</ul>` : `<p class="hint">${T.pois.length ? 'Keine Highlights in den gewählten Arten.' : 'Keine Highlights nahe der Route gefunden.'}</p>`}
-    <p class="hint">Aus OpenStreetMap, höchstens ${Math.max(...cats.map(k => POIS[k].r))} m neben der Route. Antippen zeigt den Punkt auf der Karte.</p>`;
+    <p class="hint">${T.poiPartial ? 'Nur teilweise geladen – der OpenStreetMap-Dienst war überlastet. ' : ''}Aus OpenStreetMap, höchstens ${Math.max(...cats.map(k => POIS[k].r))} m neben der Route. Antippen zeigt den Punkt auf der Karte.</p>${T.poiPartial ? '<div class="acts"><button type="button" data-poiretry="1">Nochmals suchen</button></div>' : ''}`;
   if (T.poiLg) tlayer.removeLayer(T.poiLg);
   T.poiLg = L.layerGroup().addTo(tlayer);
   vis.forEach(p => L.marker([p.lat, p.lon], {icon:L.divIcon({className:'', iconSize:[24, 24], iconAnchor:[12, 12], html:`<div class="poipin" style="--c:${POIS[p.c].c}">${POIS[p.c].i}</div>`})})
