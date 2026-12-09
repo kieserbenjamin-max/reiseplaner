@@ -417,8 +417,13 @@ const DEF = {
 let st;
 try { st = JSON.parse(localStorage.getItem('kombiplaner') || 'null'); } catch(e) { st = null; }
 st = Object.assign(structuredClone(DEF), st || {});
-st.on = Object.assign({}, DEF.on, st.on); st.on.fuss = true;
-for (const k of IND) st.cfg[k] = Object.assign({}, DEF.cfg[k], st.cfg?.[k]);
+/* fehlende Gefährte ergänzen (neue Gefährte, oder Einstellungen von einem Gerät mit älterer Version über den Abgleich) */
+function fixSt() {
+  st.on = Object.assign({}, DEF.on, st.on); st.on.fuss = true;
+  st.cfg = st.cfg && typeof st.cfg === 'object' ? st.cfg : {};
+  for (const k of IND) st.cfg[k] = Object.assign({}, DEF.cfg[k], st.cfg[k]);
+}
+fixSt();
 st.legs = st.legs.map(k => MODES[k] || k === 'mix' ? k : 'velo'); if (!Array.isArray(st.depots)) st.depots = [];
 st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x);
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
@@ -1075,6 +1080,7 @@ let note = '';
 
 /* ---------- Automatischer Vergleich ---------- */
 async function autoPlan(A, B, t0, an = false) {
+  fixSt();
   const on = IND.filter(k => st.on[k]);
   const out = [];
   status('Berechne Direktrouten…'); prog(.1);
@@ -1226,6 +1232,7 @@ async function toStation(p) {
 }
 async function walkLeg(a, b, t) { const r = await route('foot', a, b); const m = mins('fuss', r); return {mode:'fuss', from:a, to:b, dep:t, arr:t + tot(m)*60, dist:r.dist, ...m, geo:r.geo, est:r.est, up:r.up, down:r.down}; }
 async function manualPlan(pts, modes, t0) {
+  fixSt();
   let t = t0, firstOev = true; const legs = [];
   const stay = (b, i) => { // Aufenthalt an einem Zwischenhalt
     if (i + 1 < pts.length - 1 && b.t === 'halt' && b.stay > 0) { legs[legs.length-1].stay = b.stay; legs[legs.length-1].stayAt = b.name; t += b.stay * 60; }
@@ -2345,7 +2352,7 @@ function kEinspielenS(items) {
   const lokalNeu = !s || s.h !== hL;
   if (!lokalNeu || (x.t || 0) >= (konto.mod.s || 0)) {
     kAnwenden = true;
-    try { for (const k of SKEYS) if (x.data && x.data[k] !== undefined) st[k] = x.data[k]; save(); } finally { kAnwenden = false; }
+    try { for (const k of SKEYS) if (x.data && x.data[k] !== undefined) st[k] = x.data[k]; fixSt(); save(); } finally { kAnwenden = false; }
     konto.snap.s = {h:kHash(kSet()), id:x.id, t:x.t}; konto.mod.s = 0; kSetHinweis = true; return 1;
   }
   konto.snap.s = {h:hS, id:x.id, t:x.t}; return 0;
