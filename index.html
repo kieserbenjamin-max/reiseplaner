@@ -219,6 +219,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <div class="pf" data-p="routen" hidden>
   <div class="f"><label for="rq">Suchen</label><input type="text" id="rq" placeholder="Name, Ort oder Sammlung" autocomplete="off"></div>
   <div class="f"><span class="lab">Sammlungen</span><div class="chips" id="rcoll"></div></div>
+  <div class="f"><span class="lab">Art</span><div class="segc" id="rtyp" role="group" aria-label="Nach Art filtern"></div></div>
+  <div class="f" id="rsport-f"><span class="lab">Sportart</span><div class="segc" id="rsport" role="group" aria-label="Nach Sportart filtern"></div></div>
+  <div class="f"><span class="lab">Länge</span><div class="segc" id="rlen" role="group" aria-label="Nach Länge filtern"></div></div>
+  <div class="f" id="rdiff-f"><span class="lab">Schwierigkeit</span><div class="segc" id="rdiff" role="group" aria-label="Nach Schwierigkeit filtern"></div></div>
+  <div class="f"><span class="lab">Sortieren</span><div class="segc" id="rsort" role="group" aria-label="Sortieren nach"></div></div>
   <p class="hint" id="rhint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
 </div>
 <div class="pf set" data-p="einst" hidden>
@@ -329,6 +334,9 @@ a.filebtn{color:inherit;text-decoration:none}
 .segc button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:600}
 .segc button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .segc button:disabled{opacity:.4;cursor:not-allowed}
+.f[hidden]{display:none}
+.rcount{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:14px;color:var(--mut)}
+.rcount button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink,inherit);cursor:pointer;font-size:14px;font-weight:600}
 .segc.zeit{margin:0;gap:0;flex-wrap:nowrap}.segc.zeit button{min-height:36px;border-radius:0;margin-left:-1px}.segc.zeit button:first-child{border-radius:99px 0 0 99px;margin-left:0}.segc.zeit button:last-child{border-radius:0 99px 99px 0}
 .leg3{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));margin:8px 0 0}
 .selbox{margin-top:12px;padding:12px;border:2px solid #facc15;border-radius:12px;background:color-mix(in srgb,#facc15 8%,var(--card))}
@@ -465,6 +473,7 @@ st.rg = Object.assign({len:40, u:'km'}, st.rg || {});
 st.tpoi = Array.isArray(st.tpoi) ? st.tpoi : ['wasser', 'essen', 'aussicht', 'rast', 'velo', 'laden'];
 st.tcolor = st.tcolor || 'sport';
 st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5, laufen:10}, st.tcfg || {});
+st.rf = Object.assign({typ:'', sp:'', len:'', dif:''}, st.rf || {}); st.rsort = st.rsort || 'new';
 const save = () => { try { localStorage.setItem('kombiplaner', JSON.stringify(st)); } catch(e) {} };
 
 /* ---------- Formular ---------- */
@@ -2502,17 +2511,52 @@ renderTourForm(); tsInit();
 
 /* ---------- Seite Meine Routen ---------- */
 let rFilter = '', rSel = null;
+/* Filter und Sortierung (Wahl bleibt pro Gerät: st.rf, st.rsort) */
+const RTYP = [['', 'Alle'], ['u', 'Unterwegs'], ['t', 'Touren']];
+const RLEN = [['', 'Alle', 0, Infinity], ['s', 'bis 10 km', 0, 10000], ['m', '10–30 km', 10000, 30000], ['l', '30–60 km', 30000, 60000], ['xl', 'über 60 km', 60000, Infinity]];
+const RDIF = [['', 'Alle'], ['leicht', 'Leicht'], ['mittel', 'Mittel'], ['schwer', 'Schwer']];
+const RSORT = {new:'Neueste', old:'Älteste', name:'Name', dist:'Länge', dur:'Dauer', up:'Aufstieg', coll:'Sammlung'};
+const rSport = x => x.type === 't' && x.link ? (SPORTS[x.link.s] ? x.link.s : 'velo') : '';
+const rDiff = x => (/· (leicht|mittel|schwer)/.exec(x.sum?.txt || '') || [])[1] || '';
+function rSorted(l) {
+  const k = st.rsort, last = v => v == null || !isFinite(v) ? Infinity : v;
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de', {numeric:true});
+  const f = {new:(a, b) => (b.created || 0) - (a.created || 0), old:(a, b) => (a.created || 0) - (b.created || 0), name:byName,
+    dist:(a, b) => last(a.sum?.dist) - last(b.sum?.dist), dur:(a, b) => last(a.sum?.dur) - last(b.sum?.dur),
+    up:(a, b) => (b.sum?.up ?? -1) - (a.sum?.up ?? -1),
+    coll:(a, b) => (!a.coll - !b.coll) || (a.coll || '').localeCompare(b.coll || '', 'de') || byName(a, b)}[k] || (() => 0);
+  return [...l].sort((a, b) => f(a, b) || (b.created || 0) - (a.created || 0));
+}
+const segBtns = (id, list, cur, attr) => { $(id).innerHTML = list.map(([k, n]) => `<button type="button" data-${attr}="${esc(k)}" aria-pressed="${cur === k}">${esc(n)}</button>`).join(''); };
 function renderRoutes() {
   const all = loadR(), q = norm($('#rq').value || '');
-  const cl = colls();
+  const cl = colls(); if (rFilter && !cl.includes(rFilter)) rFilter = '';
   $('#rcoll').innerHTML = ['', ...cl].map(c => `<label class="chip" style="--c:#00463c"><input type="radio" name="rcoll" value="${esc(c)}" ${rFilter === c ? 'checked' : ''}><span>${c ? esc(c) : 'Alle'}</span></label>`).join('') + (cl.length ? '' : '<span class="hint">Noch keine Sammlungen – beim Speichern eine Sammlung angeben.</span>');
-  const l = all.filter(x => (!rFilter || x.coll === rFilter) && (!q || norm(x.name + ' ' + (x.coll || '') + ' ' + (x.sum?.txt || '')).includes(q)));
+  const F = st.rf, tours = all.filter(x => x.type === 't');
+  const sps = Object.keys(SPORTS).filter(k => tours.some(x => rSport(x) === k));
+  if (F.sp && !sps.includes(F.sp)) F.sp = '';
+  segBtns('#rtyp', RTYP, F.typ, 'rtyp');
+  $('#rsport-f').hidden = !sps.length || F.typ === 'u';
+  segBtns('#rsport', [['', 'Alle'], ...sps.map(k => [k, SPORTS[k].n])], F.sp, 'rsp');
+  segBtns('#rlen', RLEN, F.len, 'rlen');
+  $('#rdiff-f').hidden = !tours.some(rDiff) || F.typ === 'u';
+  segBtns('#rdiff', RDIF, F.dif, 'rdif');
+  segBtns('#rsort', Object.entries(RSORT), st.rsort, 'rsort');
+  const LN = RLEN.find(x => x[0] === F.len) || RLEN[0];
+  const l = rSorted(all.filter(x => (!rFilter || x.coll === rFilter) && (!q || norm(x.name + ' ' + (x.coll || '') + ' ' + (x.sum?.txt || '')).includes(q))
+    && (!F.typ || (x.type === 't' ? 't' : 'u') === F.typ)
+    && (!F.sp || rSport(x) === F.sp)
+    && (!F.dif || rDiff(x) === F.dif)
+    && (!F.len || (x.sum?.dist != null && x.sum.dist >= LN[2] && x.sum.dist < LN[3]))));
   if (!all.length) { $('#rlist').innerHTML = '<div class="empty">Noch keine Routen gespeichert. Auf den Seiten Unterwegs und Touren gibt es bei jedem Resultat den Knopf «Speichern».</div>'; return; }
-  $('#rlist').innerHTML = (l.length ? '' : '<div class="empty">Keine Route passt zur Suche.</div>') + l.map(x => {
+  const active = !!(rFilter || q || F.typ || F.sp || F.len || F.dif);
+  $('#rlist').innerHTML = `<div class="rcount"><span>${l.length === all.length ? `${all.length} ${all.length === 1 ? 'Route' : 'Routen'}` : `${l.length} von ${all.length} Routen`} · sortiert nach ${RSORT[st.rsort]}</span>${active ? '<button type="button" id="rreset">Filter zurücksetzen</button>' : ''}</div>`
+    + (l.length ? '' : '<div class="empty">Keine Route passt zu Suche und Filter.</div>') + l.map(x => {
     const d = new Date(x.created), sm = x.sum || {};
-    const info = [x.type === 't' ? sm.txt : sm.txt, sm.dist ? km(sm.dist) + ' km' : '', sm.dur ? hm(sm.dur) : '', sm.up != null ? `↑ ${sm.up} m` : ''].filter(Boolean).join(' · ');
+    const info = [sm.txt, sm.dist ? km(sm.dist) + ' km' : '', sm.dur ? hm(sm.dur) : '', sm.up != null ? `↑ ${sm.up} m` : ''].filter(Boolean).join(' · ');
+    const sp = rSport(x), pc = sp ? SPORTS[sp].c : x.type === 't' ? '#9a3412' : '#00463c';
     return `<article class="card rc${rSel === x.id ? ' on' : ''}" data-id="${esc(x.id)}">
-      <div class="rhead"><span class="pill lt" style="--c:${x.type === 't' ? '#9a3412' : '#00463c'}">${x.type === 't' ? 'Tour' : 'Unterwegs'}</span><b>${esc(x.name)}</b></div>
+      <div class="rhead"><span class="pill lt" style="--c:${pc}">${x.type === 't' ? 'Tour' : 'Unterwegs'}</span><b>${esc(x.name)}</b></div>
       <div class="m">${x.coll ? esc(x.coll) + ' · ' : ''}gespeichert ${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}</div>
       <div class="m">${esc(info)}</div>
       <div class="acts"><button type="button" data-r="map">Auf Karte</button><button type="button" class="pri" data-r="open">Öffnen</button><button type="button" data-r="share">Teilen</button><button type="button" data-r="gpx">GPX</button><button type="button" data-r="edit">Bearbeiten</button><button type="button" data-r="del">Löschen</button></div>
@@ -2521,6 +2565,17 @@ function renderRoutes() {
 }
 $('#rq').addEventListener('input', renderRoutes);
 $('#rcoll').addEventListener('change', e => { if (e.target.name === 'rcoll') { rFilter = e.target.value; renderRoutes(); } });
+document.querySelector('.pf[data-p="routen"]').addEventListener('click', e => {
+  const b = e.target.closest('[data-rtyp],[data-rsp],[data-rlen],[data-rdif],[data-rsort]'); if (!b) return;
+  const D = b.dataset;
+  if (D.rtyp != null) { st.rf.typ = D.rtyp; if (D.rtyp === 'u') { st.rf.sp = ''; st.rf.dif = ''; } }
+  if (D.rsp != null) { st.rf.sp = D.rsp; if (D.rsp) st.rf.typ = 't'; }
+  if (D.rlen != null) st.rf.len = D.rlen;
+  if (D.rdif != null) { st.rf.dif = D.rdif; if (D.rdif) st.rf.typ = 't'; }
+  if (D.rsort != null) st.rsort = D.rsort;
+  save(); renderRoutes();
+});
+$('#rlist').addEventListener('click', e => { if (e.target.id === 'rreset') { st.rf = {typ:'', sp:'', len:'', dif:''}; rFilter = ''; $('#rq').value = ''; save(); renderRoutes(); } });
 function applyLink(o) {
   if (o.p === 't' && o.g) { // geladene GPX-Tour mit eigener Linie
     if (SPORTS[o.s]) { st.tsport = o.s; save(); renderTourForm(); }
