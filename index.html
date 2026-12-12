@@ -412,7 +412,7 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
   <div class="pr" data-p="unterwegs"><div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div></div>
   <div class="pr" data-p="touren" hidden><div id="tout"><div class="empty">Plane eine Tour: Start wählen, Rundtour oder Ziel, Wegpunkte auf der Karte setzen und Sportart wählen.</div></div></div>
   <div class="pr" data-p="routen" hidden><div id="rlist"></div></div>
-  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM · Velorouten © ASTRA / SchweizMobil. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
+  <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo, ausserhalb der Schweiz Photon (OpenStreetMap) und Open-Meteo (Copernicus) · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM, OpenTopoMap, Esri · Velorouten © ASTRA / SchweizMobil, waymarkedtrails.org. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
 <div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
@@ -512,19 +512,25 @@ $('#clear').addEventListener('click', () => {
   status(''); $('#when').value = nowLocal(); save(); renderManual(); $('#from').focus();
 });
 $('#now').addEventListener('click', () => { $('#when').value = nowLocal(); });
-/* Mein Standort als Start: GPS, Adresse aus dem Gebäudeverzeichnis (swisstopo), genaue Koordinaten in picks */
+/* Mein Standort als Start: GPS, Adresse aus dem Gebäudeverzeichnis (swisstopo), im Ausland über Photon; genaue Koordinaten in picks */
 $('#loc').addEventListener('click', () => {
   const b = $('#loc'), r = $('#from-r');
   if (!navigator.geolocation) { status('Dieser Browser kann den Standort nicht bestimmen.', true); return; }
   b.classList.add('busy'); r.className = 'rs'; r.textContent = 'Bestimme Standort…';
   navigator.geolocation.getCurrentPosition(async pos => {
     const lat = +pos.coords.latitude.toFixed(6), lon = +pos.coords.longitude.toFixed(6), acc = Math.round(pos.coords.accuracy || 0);
-    let name = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-    try {
+    let name = `${lat.toFixed(5)}, ${lon.toFixed(5)}`, found = false;
+    if (inCH(lat, lon)) try {
       const d = await tfetch(`https://api3.geo.admin.ch/rest/services/api/MapServer/identify?geometryType=esriGeometryPoint&geometry=${lon},${lat}&sr=4326&layers=all:ch.bfs.gebaeude_wohnungs_register&tolerance=30&imageDisplay=400,400,96&mapExtent=${lon - .002},${lat - .002},${lon + .002},${lat + .002}&returnGeometry=true&geometryFormat=geojson`, 6000);
       const h = (d.results || []).filter(x => x.properties && x.geometry && x.properties.strname && x.properties.deinr)
         .map(x => ({p:x.properties, d:hav({lat, lon}, {lat:x.geometry.coordinates[1], lon:x.geometry.coordinates[0]})})).sort((a, b) => a.d - b.d)[0];
-      if (h && h.d < 80) name = `${[].concat(h.p.strname)[0]} ${h.p.deinr}, ${h.p.dplz4} ${h.p.dplzname}`;
+      if (h && h.d < 80) { name = `${[].concat(h.p.strname)[0]} ${h.p.deinr}, ${h.p.dplz4} ${h.p.dplzname}`; found = true; }
+    } catch(e) {}
+    /* ausserhalb der Schweiz (oder ohne Gebäude in der Nähe): Adresse über Photon (OpenStreetMap) */
+    if (!found) try {
+      const d = await tfetch(`${PH}reverse?lat=${lat}&lon=${lon}&lang=de&limit=1`, 6000);
+      const f = (d.features || [])[0];
+      if (f && f.geometry && hav({lat, lon}, {lat:f.geometry.coordinates[1], lon:f.geometry.coordinates[0]}) < 120) name = phItem(f).name || name;
     } catch(e) {}
     picks[name] = {name, lat, lon, id:null}; save();
     st.from = name; $('#from').value = name; save(); renderManual();
@@ -618,14 +624,19 @@ const BASE = {
   'Landeskarte grau': L.tileLayer(wmts('ch.swisstopo.pixelkarte-grau'), {maxZoom:19, maxNativeZoom:18, attribution:'© swisstopo'}),
   'Luftbild': L.tileLayer(wmts('ch.swisstopo.swissimage'), {maxZoom:20, maxNativeZoom:19, attribution:'© swisstopo'}),
   'Strassenkarte': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap-Mitwirkende'}),
-  'Velokarte (CyclOSM)': L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {subdomains:'abc', maxZoom:20, attribution:'© OpenStreetMap-Mitwirkende, CyclOSM'})
+  'Velokarte (CyclOSM)': L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {subdomains:'abc', maxZoom:20, attribution:'© OpenStreetMap-Mitwirkende, CyclOSM'}),
+  'Topokarte weltweit': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {subdomains:'abc', maxZoom:19, maxNativeZoom:17, attribution:'© OpenStreetMap-Mitwirkende, SRTM · Kartendarstellung © OpenTopoMap (CC-BY-SA)'}),
+  'Luftbild weltweit': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:19, attribution:'Luftbild © Esri, Maxar, Earthstar Geographics'})
 };
 const wmtsPng = id => `https://wmts.geo.admin.ch/1.0.0/${id}/default/current/3857/{z}/{x}/{y}.png`;
 const OVER = {
   'Velorouten SchweizMobil': L.tileLayer(wmtsPng('ch.astra.veloland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'}),
   'Mountainbike-Routen': L.tileLayer(wmtsPng('ch.astra.mountainbikeland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'}),
   'Wanderwege (gelb, rot-weiss, blau-weiss)': L.tileLayer(wmtsPng('ch.swisstopo.swisstlm3d-wanderwege'), {maxZoom:19, maxNativeZoom:18, opacity:.9, attribution:'Wanderwege © swisstopo'}),
-  'Wanderrouten SchweizMobil': L.tileLayer(wmtsPng('ch.astra.wanderland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'})
+  'Wanderrouten SchweizMobil': L.tileLayer(wmtsPng('ch.astra.wanderland'), {maxZoom:19, maxNativeZoom:18, opacity:.85, attribution:'© ASTRA / SchweizMobil'}),
+  'Wanderrouten weltweit': L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png', {maxZoom:19, maxNativeZoom:18, opacity:.8, attribution:'Routen © waymarkedtrails.org, OpenStreetMap-Mitwirkende'}),
+  'Velorouten weltweit': L.tileLayer('https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png', {maxZoom:19, maxNativeZoom:18, opacity:.8, attribution:'Routen © waymarkedtrails.org, OpenStreetMap-Mitwirkende'}),
+  'Mountainbike-Routen weltweit': L.tileLayer('https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png', {maxZoom:19, maxNativeZoom:18, opacity:.8, attribution:'Routen © waymarkedtrails.org, OpenStreetMap-Mitwirkende'})
 };
 L.control.layers(BASE, OVER).addTo(map);
 st.over = st.over || [];
@@ -633,7 +644,21 @@ st.over.forEach(n => OVER[n] && OVER[n].addTo(map));
 map.on('overlayadd', e => { if (!st.over.includes(e.name)) st.over.push(e.name); save(); });
 map.on('overlayremove', e => { st.over = st.over.filter(n => n !== e.name); save(); });
 if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
-map.on('baselayerchange', e => { st.layer = e.name; save(); });
+map.on('baselayerchange', e => { if (baseAuto) return; st.layer = e.name; autoFrom = null; save(); });
+/* swisstopo-Karten sind ausserhalb der Schweiz leer: liegt die Kartenmitte im Ausland, vorübergehend auf die Strassenkarte wechseln
+   (die eigene Wahl bleibt gespeichert und kommt zurück, sobald die Karte wieder über der Schweiz ist) */
+let baseAuto = false, autoFrom = null;
+const SWISSBASE = ['Landeskarte', 'Landeskarte grau', 'Luftbild'];
+const curBase = () => Object.keys(BASE).find(k => map.hasLayer(BASE[k]));
+function setBase(n) { const c = curBase(); if (c === n) return; baseAuto = true; if (c) map.removeLayer(BASE[c]); BASE[n].addTo(map); baseAuto = false; }
+function checkBase() {
+  const b = map.getBounds(), c = map.getCenter();
+  const out = !inCH(c.lat, c.lng) && ![b.getNorthWest(), b.getNorthEast(), b.getSouthWest(), b.getSouthEast()].some(p => inCH(p.lat, p.lng)) || (!inCH(c.lat, c.lng) && map.getZoom() >= 12);
+  const k = curBase();
+  if (out && SWISSBASE.includes(k)) { autoFrom = k; setBase(k === 'Luftbild' ? 'Luftbild weltweit' : 'Strassenkarte'); }
+  else if (!out && autoFrom) { const f = autoFrom; autoFrom = null; setBase(f); }
+}
+map.on('moveend', checkBase); setTimeout(checkBase, 0);
 const SearchCtl = L.Control.extend({options:{position:'topleft'}, onAdd() {
   const d = L.DomUtil.create('div', 'msearch'); d.innerHTML = '<input type="text" data-ac data-ac-go placeholder="Ort auf der Karte suchen" aria-label="Ort auf der Karte suchen" autocomplete="off">';
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; }});
@@ -724,6 +749,38 @@ const gcache = new Map();
 const GA = 'https://api3.geo.admin.ch/rest/services/api/SearchServer?type=locations&sr=4326&limit=6&searchText=';
 const strip = x => String(x || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+/* Grobe Landesgrenze Schweiz + Liechtenstein (lon, lat; auf wenige km genau) – entscheidet nur, welche Datenquelle zuerst gefragt wird */
+const CHPOLY = [[5.96,46.13],[6.12,46.14],[6.24,46.30],[6.52,46.45],[6.80,46.39],[6.79,46.30],[6.86,46.17],[7.04,45.93],[7.54,45.98],[7.87,45.92],[8.08,46.26],[8.44,46.25],[8.47,46.00],[8.71,46.10],[8.80,45.98],[8.98,45.82],[9.08,45.90],[9.04,46.04],[9.29,46.50],[9.46,46.50],[9.53,46.31],[9.73,46.35],[10.05,46.23],[10.17,46.24],[10.11,46.41],[10.05,46.54],[10.30,46.55],[10.46,46.54],[10.48,46.62],[10.39,46.69],[10.49,46.86],[10.42,46.97],[10.23,46.87],[10.10,46.85],[9.88,46.94],[9.61,47.06],[9.53,47.27],[9.67,47.39],[9.56,47.55],[9.18,47.66],[8.88,47.66],[8.73,47.72],[8.62,47.81],[8.47,47.70],[8.40,47.58],[8.22,47.62],[7.95,47.55],[7.69,47.54],[7.59,47.59],[7.52,47.47],[7.39,47.43],[7.20,47.49],[7.01,47.50],[6.88,47.36],[6.95,47.24],[6.70,47.03],[6.46,46.85],[6.43,46.76],[6.10,46.57],[6.07,46.47],[6.15,46.37],[5.96,46.20]];
+function inCH(lat, lon) {
+  if (lat < 45.8 || lat > 47.83 || lon < 5.9 || lon > 10.5) return false;
+  let c = false;
+  for (let i = 0, j = CHPOLY.length - 1; i < CHPOLY.length; j = i++) {
+    const [xi, yi] = CHPOLY[i], [xj, yj] = CHPOLY[j];
+    if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+/* Weltweite Ortssuche: Photon (komoot, OpenStreetMap), nur ausserhalb der Schweiz oder wenn swisstopo nichts findet */
+const PH = 'https://photon.komoot.io/';
+const LANDN = (() => { try { return new Intl.DisplayNames(['de'], {type:'region'}); } catch(e) { return null; } })();
+const landName = cc => { try { return (cc && LANDN && LANDN.of(cc.toUpperCase())) || cc || ''; } catch(e) { return cc || ''; } };
+const PHKIND = {house:'Adresse', street:'Strasse', city:'Ort', district:'Ortsteil', locality:'Ort', county:'Region', state:'Region', country:'Land'};
+function phItem(f) {
+  const p = f.properties || {}, [lon, lat] = f.geometry.coordinates;
+  const street = p.street ? p.street + (p.housenumber ? ' ' + p.housenumber : '') : '';
+  const town = p.city || p.locality || p.county || '';
+  const parts = [p.name || '', street, ['city', 'state', 'country', 'county'].includes(p.type) ? '' : [p.postcode, town].filter(Boolean).join(' ')];
+  if (p.type === 'city' || p.type === 'district' || p.type === 'locality') parts.push(p.type === 'city' ? (p.state || '') : town);
+  const land = landName(p.countrycode);
+  if (p.type !== 'country') parts.push(land);
+  const name = parts.map(s => s.trim()).filter((s, i, a) => s && a.findIndex(t => norm(t) === norm(s)) === i).join(', ');
+  return {name, lat, lon, cc:(p.countrycode || '').toUpperCase(), kind:(PHKIND[p.type] || 'Ort') + (land && p.type !== 'country' ? ' · ' + land : '')};
+}
+async function phSearch(q, ms = 8000) {
+  const c = map.getCenter();
+  const d = await tfetch(`${PH}api/?limit=6&lang=de&lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}&zoom=7&location_bias_scale=0.3&q=` + encodeURIComponent(q), ms);
+  return (d.features || []).filter(f => f.geometry && f.geometry.coordinates && f.properties).map(phItem).filter(x => x.name);
+}
 async function gaSearch(q) {
   const d = await J(GA + encodeURIComponent(q));
   return {fuzzy:d.fuzzy === 'true', items:(d.results || []).filter(x => x.attrs && x.attrs.lat != null)
@@ -741,21 +798,28 @@ async function geocode(q) {
   if (m) return {name:q, lat:+m[1], lon:+m[2]};
   if (picks[q]) return picks[q];
   if (gcache.has(q)) return gcache.get(q);
-  const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
+  const [ga, sts, ph] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => []), phSearch(q, 5000).catch(() => [])]);
   let r = null;
+  const words = q.toLowerCase().split(/[\s,]+/).filter(w => w.length > 2).map(norm);
+  const hits = s => words.filter(w => norm(s).includes(w)).length;
   const exact = sts.find(x => norm(x.name) === norm(q));
-  if (exact) r = exact;
-  else if (ga && ga.items.length) {
-    const plz = (q.match(/\b\d{4}\b/) || [])[0];
-    const words = q.toLowerCase().split(/[\s,]+/).filter(w => w.length > 2).map(norm);
-    const score = i => words.filter(w => norm(i.detail + ' ' + i.name).includes(w)).length + (plz && i.detail.includes(plz) ? 2 : 0) + (i.origin === 'address' ? .5 : 0);
-    const it = [...ga.items].sort((a, b) => score(b) - score(a))[0];
-    r = {name:it.name, lat:it.lat, lon:it.lon, fuzzy:ga.fuzzy || (plz && !it.detail.includes(plz))};
+  const pw = ph[0], pScore = pw ? hits(pw.name) : -1;
+  let it = null, gScore = -1, plz = null;
+  if (ga && ga.items.length) {
+    plz = (q.match(/\b\d{4}\b/) || [])[0];
+    const score = i => hits(i.detail + ' ' + i.name) + (plz && i.detail.includes(plz) ? 2 : 0) + (i.origin === 'address' ? .5 : 0);
+    it = [...ga.items].sort((a, b) => score(b) - score(a))[0]; gScore = hits(it.detail + ' ' + it.name);
   }
+  if (exact) r = exact;
+  /* swisstopo, solange es mindestens so gut passt wie der weltweite Treffer (bei Gleichstand gewinnt die Schweiz) */
+  else if (it && (!pw || (gScore >= pScore && !(ga.fuzzy && pScore >= words.length)))) r = {name:it.name, lat:it.lat, lon:it.lon, fuzzy:ga.fuzzy || (plz && !it.detail.includes(plz))};
+  else if (pw && pScore > 0) r = {name:pw.name, lat:pw.lat, lon:pw.lon, fuzzy:pScore < words.length};
   else if (sts[0]) r = sts[0];
+  else if (pw) r = {name:pw.name, lat:pw.lat, lon:pw.lon, fuzzy:true};
   else {
-    const d = await J('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ch,li&q=' + encodeURIComponent(q));
-    if (d[0]) r = {name:q, lat:+d[0].lat, lon:+d[0].lon, fuzzy:true};
+    /* letzter Ersatz: Nominatim (OSMF) – nur hier, einmal pro Suche, nie für Vorschläge beim Tippen (Nutzungsregeln) */
+    const d = await J('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=de&q=' + encodeURIComponent(q));
+    if (d[0]) r = {name:d[0].display_name || q, lat:+d[0].lat, lon:+d[0].lon, fuzzy:true};
   }
   if (!r) throw new Error(`«${q}» wurde nicht gefunden.`);
   gcache.set(q, r); return r;
@@ -816,13 +880,18 @@ document.addEventListener('input', e => {
   if (F.length) sugShow(inp, F);
   sugTm = setTimeout(async () => {
     const my = ++sugSeq;
-    const [ga, sts] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => [])]);
+    const [ga, sts, ph] = await Promise.all([gaSearch(q).catch(() => null), stSearch(q).catch(() => []), phSearch(q).catch(() => [])]);
     if (my !== sugSeq || document.activeElement !== inp) return;
     const S = sts.slice(0, 3).map(x => ({...x, kind:'Haltestelle'}));
     const G = (ga ? ga.items : []).map(x => ({...x, kind:x.origin === 'address' ? 'Adresse' : 'Ort'}));
-    const items = [...F, ...(/\d/.test(q) ? [...G, ...S] : [...S, ...G])].filter((x, i, a) => a.findIndex(y => y.name === x.name) === i).slice(0, 8);
+    /* Weltweit: Treffer ausserhalb der Schweiz; Schweizer Photon-Treffer nur, wenn swisstopo nichts hat */
+    const W = ph.filter(x => (x.cc !== 'CH' && x.cc !== 'LI') || !G.length).slice(0, 4);
+    const c = map.getCenter(), abroad = !inCH(c.lat, c.lng);
+    const swissGood = G.length && !(ga && ga.fuzzy);
+    const CHL = /\d/.test(q) ? [...G, ...S] : [...S, ...G];
+    const items = [...F, ...(swissGood && !abroad ? [...CHL.slice(0, 5), ...W] : [...W, ...CHL])].filter((x, i, a) => a.findIndex(y => y.name === x.name) === i).slice(0, 8);
     sugShow(inp, items);
-  }, 250);
+  }, 300);
 });
 document.addEventListener('keydown', e => {
   if (SUG.hidden || e.target !== sugInp) return;
@@ -854,26 +923,54 @@ function lv95(lat, lon) {
   return [2600072.37 + 211455.93*l - 10938.51*l*f - 0.36*l*f*f - 44.54*l*l*l,
           1200147.07 + 308807.95*f + 3745.25*l*l + 76.63*f*f - 194.56*l*l*f + 119.79*f*f*f];
 }
-/* Höhenprofil von swisstopo: Abschnitte mit Länge und Steigung */
-async function elevation(geo, dist, nMax = 200) {
-  if (!geo || geo.length < 2 || dist < 80) return null;
+/* Höhen in der Schweiz von swisstopo (genau, 2 m-Modell) */
+async function elevCH(geo, n) {
   const step = Math.max(1, Math.ceil(geo.length / 120));
   const pts = geo.filter((_, i) => i % step === 0 || i === geo.length - 1).map(([la, lo]) => lv95(la, lo).map(v => Math.round(v)));
+  const d = await J(`https://api3.geo.admin.ch/rest/services/profile.json?sr=2056&nb_points=${n}&geom=` + encodeURIComponent(JSON.stringify({type:'LineString', coordinates:pts})));
+  const z = d.map(x => x.alts?.COMB ?? x.alts?.DTM25 ?? x.alts?.DTM2), ds = d.map(x => x.dist);
+  if (z.length < 2 || z.some(v => v == null || !(v > 150))) return null; // ausserhalb des Modells: leer oder 0
+  return {z, ds, src:'swisstopo'};
+}
+/* Höhen weltweit: Open-Meteo (Copernicus-Höhenmodell, 90 m), gleichmässig verteilte Punkte, höchstens 100 pro Anfrage */
+async function elevWorld(geo, n) {
+  const cum = [0];
+  for (let i = 1; i < geo.length; i++) cum.push(cum[i-1] + hav({lat:geo[i-1][0], lon:geo[i-1][1]}, {lat:geo[i][0], lon:geo[i][1]}));
+  const L = cum[cum.length - 1]; if (!(L > 0)) return null;
+  const P = [], ds = []; let j = 1;
+  for (let k = 0; k < n; k++) {
+    const t = L * k / (n - 1); while (j < geo.length - 1 && cum[j] < t) j++;
+    const f = cum[j] > cum[j-1] ? Math.min(1, Math.max(0, (t - cum[j-1]) / (cum[j] - cum[j-1]))) : 0;
+    P.push([geo[j-1][0] + (geo[j][0] - geo[j-1][0]) * f, geo[j-1][1] + (geo[j][1] - geo[j-1][1]) * f]); ds.push(t);
+  }
+  const parts = []; for (let i = 0; i < P.length; i += 100) parts.push(P.slice(i, i + 100));
+  const res = await Promise.all(parts.map(c => tfetch(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(p => p[0].toFixed(5)).join(',')}&longitude=${c.map(p => p[1].toFixed(5)).join(',')}`, 12000)));
+  const raw = res.flatMap(r => r.elevation || []);
+  if (raw.length !== P.length || raw.some(v => v == null || isNaN(v))) return null;
+  /* leicht glätten: das 90 m-Modell rauscht, sonst wären Auf-/Abstieg zu hoch */
+  const z = raw.map((v, i) => (raw[Math.max(0, i-1)] + 2 * v + raw[Math.min(raw.length-1, i+1)]) / 4);
+  return {z, ds, src:'Copernicus-Höhenmodell (Open-Meteo)'};
+}
+/* Höhenprofil: Abschnitte mit Länge und Steigung; Schweiz über swisstopo, sonst (oder wenn swisstopo ausfällt) weltweit */
+async function elevation(geo, dist, nMax = 200) {
+  if (!geo || geo.length < 2 || dist < 80) return null;
   const n = Math.min(nMax, Math.max(10, Math.round(dist / 40)));
-  try {
-    const d = await J(`https://api3.geo.admin.ch/rest/services/profile.json?sr=2056&nb_points=${n}&geom=` + encodeURIComponent(JSON.stringify({type:'LineString', coordinates:pts})));
-    const z = d.map(x => x.alts?.COMB ?? x.alts?.DTM25 ?? x.alts?.DTM2), ds = d.map(x => x.dist);
-    if (z.some(v => v == null)) return null;
-    const segs = []; let up = 0, down = 0;
-    for (let i = 1; i < z.length; i++) {
-      const dd = ds[i] - ds[i-1], dz = z[i] - z[i-1]; if (dd <= 0) continue;
-      segs.push({d:dd, g:Math.max(-.3, Math.min(.3, dz / dd))});
-      if (dz > 0) up += dz; else down -= dz;
-    }
-    const k = dist / (ds[ds.length-1] || dist); // auf Routenlänge skalieren
-    segs.forEach(x => x.d *= k);
-    return {segs, up:Math.round(up), down:Math.round(down), pd:ds.map(v => v * k), pz:z};
-  } catch(e) { return null; }
+  const step = Math.max(1, Math.ceil(geo.length / 200));
+  const ch = geo.every((p, i) => (i % step && i !== geo.length - 1) || inCH(p[0], p[1]));
+  let pr = null;
+  if (ch) pr = await elevCH(geo, n).catch(() => null);
+  if (!pr) pr = await elevWorld(geo, n).catch(() => null);
+  if (!pr) return null;
+  const {z, ds} = pr;
+  const segs = []; let up = 0, down = 0;
+  for (let i = 1; i < z.length; i++) {
+    const dd = ds[i] - ds[i-1], dz = z[i] - z[i-1]; if (dd <= 0) continue;
+    segs.push({d:dd, g:Math.max(-.3, Math.min(.3, dz / dd))});
+    if (dz > 0) up += dz; else down -= dz;
+  }
+  const k = dist / (ds[ds.length-1] || dist); // auf Routenlänge skalieren
+  segs.forEach(x => x.d *= k);
+  return {segs, up:Math.round(up), down:Math.round(down), pd:ds.map(v => v * k), pz:z.map(v => Math.round(v * 10) / 10), esrc:pr.src};
 }
 /* Routing-Server: Auto zuerst über den schnellen OSRM-Server, sonst FOSSGIS; bei Fehler kurz warten und nochmals */
 const RSRV = {car:['https://router.project-osrm.org/', RT('car')], bike:[RT('bike')], foot:[RT('foot')]};
@@ -1928,7 +2025,7 @@ $('#tfrm').addEventListener('submit', async e => {
     if (!r) { status('BRouter antwortet nicht – versuche Valhalla…'); prog(.45); r = await valhallaTour(pts, s); }
     if (!r) { status('Versuche OSRM…'); prog(.55); r = await osrmTour(pts, s); }
     if (!r.ways && !r.est) { status('Hole Belag und Wegarten (Valhalla)…'); prog(.6); r.ways = await traceWays(r.geo, s); if (r.ways) r.wsrc = 'Valhalla (Wege angenähert)'; }
-    status('Hole Höhenprofil von swisstopo…'); prog(.7);
+    status('Hole Höhenprofil…'); prog(.7);
     const el = await elevation(r.geo, r.dist, 300) || profFromEle(r.geo, r.ele, r.dist);
     const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : r.dist / 1000 / tSpeed(s, 0) * 60;
     const t0 = Math.floor((new Date($('#twhen').value).getTime() || Date.now()) / 1000);
@@ -1980,7 +2077,7 @@ function renderTour() {
   <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
   <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" data-tact="rev">⇄ Umkehren</button>${T.gpx ? '' : `<a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a>`}</div>
   <div class="tbox"></div>
-  <p class="hint" style="margin-top:12px">Route: ${esc(r.src)}${r.wsrc ? ` · Belag/Wegarten: ${esc(r.wsrc)}` : ''} · Höhen: ${el && el.pd && !r.ele ? 'swisstopo' : 'swisstopo bzw. Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
+  <p class="hint" style="margin-top:12px">Route: ${esc(r.src)}${r.wsrc ? ` · Belag/Wegarten: ${esc(r.wsrc)}` : ''} · Höhen: ${el && el.esrc ? esc(el.esrc) : 'Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
   if (el || T.segs) profChart();
   colorLegend();
 }
@@ -2490,7 +2587,7 @@ async function gpxTour(geo, ele, name) {
     if (geo.length > 3000) { const k = geo.length / 3000, g2 = [], e2 = []; for (let i = 0; i < geo.length; i += k) { g2.push(geo[Math.floor(i)]); if (ele) e2.push(ele[Math.floor(i)]); } geo = g2; ele = ele ? e2 : null; }
     let dist = 0; for (let i = 1; i < geo.length; i++) dist += hav({lat:geo[i-1][0], lon:geo[i-1][1]}, {lat:geo[i][0], lon:geo[i][1]});
     const s = SPORTS[st.tsport] || SPORTS.velo;
-    status('Hole Höhenprofil von swisstopo…'); prog(.4);
+    status('Hole Höhenprofil…'); prog(.4);
     status('Hole Belag und Wegarten (Valhalla)…'); prog(.2);
     const ways = await traceWays(geo, s);
     const r = {geo, ele, dist, ways, src:`GPX-Datei «${name}»`, wsrc:ways ? 'Valhalla (Datei auf die Wege gelegt, angenähert)' : null};
@@ -2503,7 +2600,7 @@ async function gpxTour(geo, ele, name) {
     if (T.round) A.name = 'Start und Ziel';
     prepTour(); prog(1); renderTour(); drawTour(); loadWeather(); loadPois();
     status('');
-  } catch(err) { console.error(err); status(errText(err, 'swisstopo'), true); }
+  } catch(err) { console.error(err); status(errText(err, 'den Höhen-Diensten'), true); }
   finally { setBusy(false); }
 }
 
