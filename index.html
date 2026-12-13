@@ -86,6 +86,34 @@ body.nomap .mapwrap{display:none}
 .favr .fn{font-size:14px;overflow:hidden;text-overflow:ellipsis}.favr .fn small{display:block;color:var(--mut);font-size:12px}
 .favr input{min-height:38px;font-size:15px;padding:4px 8px;text-align:left}
 @media(max-width:600px){.favr{grid-template-columns:36px minmax(0,1fr) 44px}.favr input{grid-column:2/3}}
+/* Navigation in der App: Karte bildschirmfüllend, Anweisung oben, Restzeit unten */
+body.navon{overflow:hidden}
+body.navon .mapwrap{position:fixed;inset:0;z-index:5000;height:auto;border:0}
+body.navon .msearch,body.navon .leaflet-control-layers{display:none}
+body.navon .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+body.navon .leaflet-top{display:none}
+.navtop{position:absolute;z-index:1000;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);max-width:560px;margin:0 auto;border-radius:13px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.navmain{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--acc);color:#fff;min-height:88px}
+.navmain.oev{background:#dc2626}.navmain.ok{background:#15803d}
+.navico{flex:none;width:56px;height:56px;display:grid;place-items:center}
+.navico svg{width:56px;height:56px}
+.navtx{display:grid;gap:2px;min-width:0}
+.navtx b{font:700 30px/1.05 "Inter Tight",sans-serif}
+.navtx span{font-size:17px;font-weight:600;line-height:1.25}
+.navthen{background:#003128;color:#d8efe7;font-size:14px;padding:7px 14px}
+.navoff{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#d23b2b;color:#fff;font-weight:700;padding:6px 8px 6px 14px}
+.navoff button{min-height:40px;border:0;border-radius:9px;background:#fff;color:#d23b2b;font-weight:700;padding:0 12px;cursor:pointer}
+.navbot{position:absolute;z-index:1000;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.navsum{display:grid;min-width:0}
+.navsum b{font:700 22px/1.1 "Inter Tight",sans-serif}
+.navsum span{font-size:13px;color:var(--mut)}
+.navsum .navhint{color:var(--ink);font-weight:600}.navsum .navhint.wl{color:var(--warn)}
+.navbtns{display:flex;gap:6px;flex:none}
+.navbtns button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.navbtns .navend{background:#d23b2b;border-color:#d23b2b;color:#fff;font-size:15px;font-weight:700;padding:0 12px}
+.navbtns button[aria-pressed=false]{opacity:.5}
+.navgo{background:#1a73e8!important;border-color:#1a73e8!important;color:#fff!important}
+@media(max-width:420px){.navtx b{font-size:26px}.navtx span{font-size:16px}#navprev{display:none}}
 /* Live-Standort auf der Karte: blauer Punkt wie in Google Maps, Genauigkeitskreis, Richtungskegel beim Fahren */
 .meloc{width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
 .meloc.on{color:#1a73e8}.meloc.follow{color:#fff;background:#1a73e8;border-color:#1a73e8}
@@ -423,7 +451,9 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
   <div class="pr" data-p="routen" hidden><div id="rlist"></div></div>
   <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo, ausserhalb der Schweiz Photon (OpenStreetMap) und Open-Meteo (Copernicus) · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM, OpenTopoMap, Esri · Velorouten © ASTRA / SchweizMobil, waymarkedtrails.org. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
 </section>
-<div class="mapwrap"><div id="map"></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
+<div class="mapwrap"><div id="map"></div>
+<div class="navtop" id="navtop" hidden><div class="navmain"><div class="navico" id="navico"></div><div class="navtx"><b id="navdist"></b><span id="navins"></span></div></div><div class="navthen" id="navthen" hidden></div><div class="navoff" id="navoff" hidden><span>Abseits der Route</span><button type="button" id="navre">Neu berechnen</button></div></div>
+<div class="navbot" id="navbot" hidden><div class="navsum"><b id="naveta"></b><span id="navrest"></span><span class="navhint" id="navhint"></span></div><div class="navbtns"><button type="button" id="navprev" aria-label="Vorherige Etappe" title="Vorherige Etappe">‹</button><button type="button" id="navnext" aria-label="Nächste Etappe" title="Nächste Etappe">›</button><button type="button" id="navsnd" aria-pressed="true" aria-label="Sprachansagen" title="Sprachansagen">🔊</button><button type="button" id="navend" class="navend">Beenden</button></div></div><div class="mapbusy" id="mapbusy" hidden><span class="spin"></span></div></div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -736,6 +766,7 @@ function meUpdate(pos) {
   if (ME.first) { ME.first = false; if (ME.follow) map.setView(ll, Math.max(map.getZoom(), 16)); status(''); }
   else if (ME.follow) map.panTo(ll, {animate:true});
   meBtn();
+  if (NAV.on) navPos(c);
 }
 /* Verschiebt man die Karte von Hand, hört sie auf zu folgen (der Punkt bleibt) */
 map.on('dragstart', () => { if (ME.follow) { ME.follow = false; meBtn(); } });
@@ -1672,7 +1703,7 @@ function detHtml(p, i, auto) {
     if (l.stay) r.push(`<div class="st"><b class="t">${fmt(l.arr)}</b><div><span class="pill lt" style="--c:#64748b">Aufenthalt</span> <span class="w">${l.stay} min in ${esc(l.stayAt)}</span></div></div>`);
   }
   r.push(`<div class="st"><b class="t">${fmt(p.arr)}</b><div><span class="w">Ankunft ${esc(p.dest || p.legs[p.legs.length-1].to.name)}</span>${p.co2 != null ? `<div class="m">${co2Txt(p.co2)} (grobe Schätzung)</div>` : ''}</div></div>`);
-  r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button><button type="button" data-pact="rev">⇄ Rückweg</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
+  r.push(`<div class="acts"><button type="button" class="pri" data-pact="save">Speichern</button><button type="button" data-pact="share">Teilen</button><button type="button" data-pact="gpx">GPX</button><button type="button" class="navgo" data-pact="nav">▶ Navigation</button><button type="button" data-pact="rev">⇄ Rückweg</button>${auto ? `<button type="button" data-take="${i}">Als Etappen übernehmen</button>` : ''}</div><div class="pbox"></div>`);
   return r.join('');
 }
 let focus = false, open = -1; // open = aufgeklappte Variante, cur = Variante auf der Karte
@@ -1926,6 +1957,7 @@ $('#out').addEventListener('click', async e => {
     return {type:'u', link:planLink(p), lines, sum:{dur:Math.round((p.arr - p.dep) / 60), dist:Math.round(lines.reduce((a, l) => a + lineLen(l.g), 0)), txt:planText(p)}};
   });
   if (b.dataset.pact === 'share') share(planLink(p), `Route ${st.from} → ${st.to}`, box);
+  if (b.dataset.pact === 'nav') { navPlan(p, b); return; }
   if (b.dataset.pact === 'rev') { $('#swap').click(); $('#frm').requestSubmit(); }
   if (b.dataset.pact === 'gpx') { await ensureGeo(p); download(fileName(`${st.from} nach ${st.to}`) + '.gpx', gpxText(`${st.from} → ${st.to}`, planLines(p)), 'application/gpx+xml'); }
 });
@@ -2161,7 +2193,7 @@ function renderTour() {
   <div id="tleg"></div>
   <h3 class="sub-h">Belag</h3>${bars(r.ways, SURF, surfOf)}
   <h3 class="sub-h">Wegarten</h3>${bars(r.ways, WAYS, wayOf)}
-  <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" data-tact="rev">⇄ Umkehren</button>${T.gpx ? '' : `<a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a>`}</div>
+  <div class="acts" style="margin-top:16px"><button type="button" class="pri" data-tact="save">Speichern</button><button type="button" data-tact="share">Teilen</button><button type="button" data-tact="gpx">GPX herunterladen</button><button type="button" class="navgo" data-tact="nav">▶ Navigation</button><button type="button" data-tact="rev">⇄ Umkehren</button>${T.gpx ? '' : `<a class="filebtn" href="${gmUrl}" target="_blank" rel="noopener">Google Maps</a>`}</div>
   <div class="tbox"></div>
   <p class="hint" style="margin-top:12px">Route: ${esc(r.src)}${r.wsrc ? ` · Belag/Wegarten: ${esc(r.wsrc)}` : ''} · Höhen: ${el && el.esrc ? esc(el.esrc) : 'Höhenmodell der Route'}. Die Zeit rechnet mit deinem Tempo für ${s.n} und der Steigung jedes Abschnitts. GPX lässt sich in Garmin Connect, Wahoo oder Komoot importieren.</p>`;
   if (el || T.segs) profChart();
@@ -2416,6 +2448,7 @@ $('#tout').addEventListener('click', e => {
   const b = e.target.closest('[data-tact]'); if (!b || !T) return; const box = $('#tout .tbox');
   const link = T.gpx ? gpxLink() : tourLink();
   if (b.dataset.tact === 'save') saveBox(box, `${T.name} (${T.s.n})`, async () => ({type:'t', link, lines:tourLines(), sum:{dur:T.min, dist:Math.round(T.r.dist), up:T.el ? T.el.up : null, down:T.el ? T.el.down : null, txt:T.s.n + (T.diff ? ` · ${DIFF[T.diff.lvl][0].toLowerCase()}` : '')}}));
+  if (b.dataset.tact === 'nav') { navTour(); return; }
   if (b.dataset.tact === 'share') share(link, T.name, box);
   if (b.dataset.tact === 'rev') { if (T.gpx) gpxTour([...T.r.geo].reverse(), T.r.ele ? [...T.r.ele].reverse() : null, T.name); else reverseTour(); }
   if (b.dataset.tact === 'gpx') {
@@ -2867,6 +2900,246 @@ addEventListener('hashchange', () => go(location.hash.slice(1), false));
 go(location.hash.slice(1) || st.page || 'unterwegs', false);
 /* geteilter Link: ?r=… */
 try { const q = new URLSearchParams(location.search).get('r'); if (q) { const o = dec64(q); history.replaceState(null, '', location.pathname + location.hash); applyLink(o); } } catch(e) { status('Der geteilte Link ist ungültig oder unvollständig.', true); }
+/* ---------- Navigation in der App ----------
+   Folgt der geplanten Linie mit dem GPS (Live-Standort), Abbiege-Anweisungen aus der Form der Linie
+   (Winkel an Knicken, ohne Strassennamen), Sprachansagen, Restdistanz, Ankunft, Abseits → neu berechnen.
+   Etappen: eigene Gefährte (mit Anweisungen), Umsteigewege zu Fuss, ÖV-Fahrten (Linie, Aussteigen). */
+const NAV = {on:false, segs:[], k:0, s:0, off:0, offT:0, said:{}, title:'', eta:null, lock:null, layer:L.layerGroup(), reBusy:false, lastFix:null};
+const navSnd = () => { try { return localStorage.getItem('kp-navton') !== '0'; } catch(e) { return true; } };
+/* ebene Koordinaten in Metern um die Breite lat0 */
+const navXY = (p, lat0) => [p[1] * 111320 * Math.cos(rad(lat0)), p[0] * 110540];
+function navPrep(seg) {
+  const g = seg.geo.filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
+  seg.geo = g.length > 1 ? g : [g[0], g[0]];
+  seg.lat0 = seg.geo[0][0]; seg.P = seg.geo.map(p => navXY(p, seg.lat0));
+  seg.cum = [0]; for (let i = 1; i < seg.P.length; i++) seg.cum.push(seg.cum[i - 1] + Math.hypot(seg.P[i][0] - seg.P[i - 1][0], seg.P[i][1] - seg.P[i - 1][1]));
+  seg.len = seg.cum[seg.cum.length - 1];
+  seg.turns = seg.kind === 'oev' ? [] : navTurns(seg);
+  return seg;
+}
+/* Douglas-Peucker (Meter) → Knicke; nahe Knicke (< 25 m) zusammenfassen; ab 28° gilt es als Abbiegen */
+function navTurns(seg) {
+  const P = seg.P, keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1;
+  const tol = 6, stack = [[0, P.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); let mx = 0, mi = -1;
+    const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      let t = L2 ? ((P[i][0] - ax) * dx + (P[i][1] - ay) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(P[i][0] - ax - t * dx, P[i][1] - ay - t * dy); if (d > mx) { mx = d; mi = i; }
+    }
+    if (mx > tol) { keep[mi] = 1; stack.push([a, mi], [mi, b]); }
+  }
+  const V = []; keep.forEach((k, i) => k && V.push(i));
+  const brg = (i, j) => Math.atan2(P[j][0] - P[i][0], P[j][1] - P[i][1]) * 180 / Math.PI;
+  const ang = []; // Winkel an jedem inneren Knick, + = rechts
+  for (let k = 1; k < V.length - 1; k++) { let a = brg(V[k], V[k + 1]) - brg(V[k - 1], V[k]); a = ((a + 540) % 360) - 180; ang.push({i:V[k], a, s:seg.cum[V[k]]}); }
+  const out = [];
+  for (let k = 0; k < ang.length;) {
+    let j = k, sum = 0, best = ang[k];
+    while (j < ang.length && ang[j].s - ang[k].s < 25) { sum += ang[j].a; if (Math.abs(ang[j].a) > Math.abs(best.a)) best = ang[j]; j++; }
+    if (Math.abs(sum) >= 28 && best.s > 8 && seg.len - best.s > 8) out.push({s:best.s, i:best.i, a:sum});
+    k = j;
+  }
+  return out;
+}
+const navTxt = a => { const r = a > 0 ? 'rechts' : 'links', x = Math.abs(a); return x < 50 ? `leicht ${r} halten` : x < 120 ? `${r} abbiegen` : x < 165 ? `scharf ${r} abbiegen` : 'wenden'; };
+function navArrow(a) {
+  if (a == null) return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 44V6" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M12 18 24 6l12 12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const t = rad(Math.max(-170, Math.min(170, a))), L0 = 15, ex = 24 + L0 * Math.sin(t), ey = 24 - L0 * Math.cos(t);
+  const h = 9, l = t - 2.4, r = t + 2.4;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 45V24L${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M${(ex + h * Math.sin(l)).toFixed(1)} ${(ey - h * Math.cos(l)).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${(ex + h * Math.sin(r)).toFixed(1)} ${(ey - h * Math.cos(r)).toFixed(1)}" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+const NAVICO = {
+  ziel:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 44V6" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M13 7h22l-5 8 5 8H13" fill="#fff"/></svg>',
+  oev:'<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="11" y="5" width="26" height="30" rx="6" fill="#fff"/><rect x="15" y="10" width="18" height="10" rx="2" fill="#dc2626"/><circle cx="17" cy="28" r="2.5" fill="#dc2626"/><circle cx="31" cy="28" r="2.5" fill="#dc2626"/><path d="M16 36l-4 7M32 36l4 7" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+const navDist = m => m < 100 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : m < 1000 ? `${Math.round(m / 50) * 50} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
+const navDistSay = (m, nom) => m < 1000 ? `${m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 50) * 50} Meter${nom ? '' : 'n'}` : `${(m / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Kilometer${nom ? '' : 'n'}`;
+const navMin = sec => { const m = Math.max(0, Math.round(sec / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${p2(m % 60)}`; };
+let navVoice = null;
+function navSay(t) {
+  if (!navSnd() || !('speechSynthesis' in window)) return;
+  try {
+    if (!navVoice) { const v = speechSynthesis.getVoices(); navVoice = v.find(x => x.lang === 'de-CH') || v.find(x => /^de/i.test(x.lang)) || null; }
+    const u = new SpeechSynthesisUtterance(t); u.lang = navVoice ? navVoice.lang : 'de-CH'; if (navVoice) u.voice = navVoice; u.rate = 1.02;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch(e) {}
+}
+if ('speechSynthesis' in window) try { speechSynthesis.onvoiceschanged = () => { navVoice = null; }; } catch(e) {}
+/* Ansage-Abstände je Tempo: zu Fuss, Velo, Auto */
+const navWarn = seg => seg.prof === 'car' ? [600, 150] : seg.prof === 'foot' ? [60, 15] : [160, 30];
+async function navWake() { try { if (NAV.on && 'wakeLock' in navigator && document.visibilityState === 'visible') NAV.lock = await navigator.wakeLock.request('screen'); } catch(e) {} }
+document.addEventListener('visibilitychange', () => { if (NAV.on && document.visibilityState === 'visible') navWake(); });
+
+/* Etappen aus einer Variante von «Unterwegs» */
+async function navPlan(p, btn) {
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Navigation'; }
+  try { await ensureGeo(p); } catch(e) {}
+  if (btn) { btn.disabled = false; btn.textContent = '▶ Navigation'; }
+  const segs = [];
+  for (const l of p.legs) {
+    if (l.mode === 'oev') {
+      for (const x of l.conn.secs) {
+        if (x.type === 'oev') { if (x.geo && x.geo.length) segs.push({kind:'oev', geo:x.geo.length > 1 ? x.geo : [x.geo[0], x.geo[0]], label:x.label, dir:x.dir, from:x.from, to:x.to, dep:x.dep + (x.dl || 0) * 60, arr:x.arr + (x.adl || 0) * 60, plat:x.pplat || x.plat, c:MODES.oev.c}); }
+        else if (x.from !== x.to && x.geo && x.geo.length > 1) segs.push({kind:'own', mode:'fuss', prof:'foot', geo:x.geo, to:x.to, v:1.25, c:MODES.fuss.c, n:'zu Fuss'});
+      }
+    } else if (l.geo && l.geo.length > 1) {
+      segs.push({kind:'own', mode:l.mode, prof:MODES[l.mode].prof, geo:l.geo, to:l.to.name, v:l.move ? l.dist / (l.move * 60) : (MODES[l.mode].prof === 'car' ? 12 : MODES[l.mode].prof === 'foot' ? 1.3 : 4.5), c:MODES[l.mode].c, n:l.share ? `${l.share.prov} (${l.share.type})` : MODES[l.mode].n.replace(' (P+R)', ''), stay:l.stay});
+    }
+  }
+  if (!segs.length) { status('Für diese Variante gibt es keine Linie zum Navigieren.', true); return; }
+  navStart(segs, `${st.from} → ${st.to}`, p.arr);
+}
+/* Etappe aus der geplanten Tour */
+function navTour() {
+  if (!T || !T.r || !T.r.geo || T.r.geo.length < 2) return;
+  const s = T.s, v = T.r.dist / Math.max(60, T.min * 60);
+  navStart([{kind:'own', mode:s.k, prof:s.vt === 'pedestrian' ? 'foot' : 'bike', geo:[...T.r.geo], to:T.round ? 'Start (Rundtour)' : T.B.name, v, c:s.c, n:s.n, tour:true}], T.name, null);
+}
+function navStart(segs, title, eta) {
+  NAV.segs = segs.map(navPrep); NAV.title = title; NAV.eta = eta; NAV.k = 0; NAV.s = 0; NAV.off = 0; NAV.said = {}; NAV.on = true; NAV.lastFix = null;
+  document.body.classList.add('navon'); $('#navtop').hidden = false; $('#navbot').hidden = false;
+  $('#navsnd').setAttribute('aria-pressed', navSnd() ? 'true' : 'false'); $('#navsnd').textContent = navSnd() ? '🔊' : '🔇';
+  NAV.layer.clearLayers().addTo(map);
+  setTimeout(() => { map.invalidateSize(); const g = NAV.segs[0].geo; map.setView(g[0], NAV.segs[0].prof === 'car' ? 16 : 17); }, 60);
+  navWake();
+  if (!ME.on) meStart(true); else { ME.follow = true; meBtn(); if (ME.pos) map.setView(ME.pos, 17); }
+  navShow(); navSegStart(true);
+  /* Chrome/Safari: Sprache braucht eine Berührung → erste Ansage gleich beim Tippen auf «Navigation» */
+}
+function navEnd() {
+  NAV.on = false; NAV.layer.clearLayers(); map.removeLayer(NAV.layer);
+  document.body.classList.remove('navon'); $('#navtop').hidden = true; $('#navbot').hidden = true;
+  try { NAV.lock && NAV.lock.release(); } catch(e) {} NAV.lock = null;
+  try { speechSynthesis.cancel(); } catch(e) {}
+  setTimeout(() => map.invalidateSize(), 60);
+}
+function navSegStart(first, quiet) {
+  const g = NAV.segs[NAV.k]; if (!g) return;
+  NAV.said = {}; NAV.s = 0; NAV.off = 0;
+  NAV.layer.clearLayers();
+  drawLine(NAV.layer, g.geo, g.c, 8, g.mode === 'fuss' ? '1 10' : null, g.kind === 'oev' ? `${g.label} → ${g.to}` : `${g.n} → ${g.to}`);
+  for (const t of g.turns) L.circleMarker(g.geo[t.i], {radius:5, color:'#fff', weight:2, fillColor:'#111', fillOpacity:.9, interactive:false}).addTo(NAV.layer);
+  if (quiet) {} else if (g.kind === 'oev') navSay(`Mit ${g.label} Richtung ${g.dir}${g.plat ? `, ab Gleis ${g.plat}` : ''}. Aussteigen in ${g.to}.`);
+  else navSay(`${first ? 'Navigation gestartet. ' : ''}${g.tour ? `${g.n}-Tour` : `${g.n} nach ${g.to}`}, ${navDistSay(g.len, true)}.`);
+  navShow();
+}
+function navGo(d) { const k = NAV.k + d; if (k < 0 || k >= NAV.segs.length) return; NAV.k = k; navSegStart(); }
+/* Position auf der Linie: nächstes Teilstück, zuerst in der Nähe des letzten Stands (Rundtouren!) */
+function navProj(g, xy, from) {
+  let best = {d:Infinity, s:0};
+  const scan = (a, b) => { for (let i = Math.max(0, a); i < Math.min(g.P.length - 1, b); i++) {
+    const [ax, ay] = g.P[i], [bx, by] = g.P[i + 1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((xy[0] - ax) * dx + (xy[1] - ay) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(xy[0] - ax - t * dx, xy[1] - ay - t * dy); if (d < best.d) best = {d, s:g.cum[i] + t * Math.sqrt(L2), i}; } };
+  let i0 = 0; while (i0 < g.cum.length - 1 && g.cum[i0 + 1] < from - 60) i0++;
+  let i1 = i0; while (i1 < g.cum.length - 1 && g.cum[i1] < from + 1500) i1++;
+  scan(i0, i1 + 1);
+  if (best.d > 50) { const b0 = best; best = {d:Infinity, s:0}; scan(0, g.P.length); if (best.d > b0.d - 20) best = b0; }
+  return best;
+}
+function navPos(c) {
+  const g = NAV.segs[NAV.k]; if (!g) return;
+  const xy = navXY([c.latitude, c.longitude], g.lat0), acc = c.accuracy || 20;
+  const pr = navProj(g, xy, NAV.s);
+  NAV.lastFix = {lat:c.latitude, lon:c.longitude, t:Date.now()};
+  const lim = Math.max(35, Math.min(80, acc * 1.2));
+  if (g.kind !== 'oev' && pr.d > lim) { NAV.off++; if (NAV.off === 3) NAV.offT = Date.now(); }
+  else { NAV.off = 0; if (pr.s > NAV.s - 30 || pr.d < 15) NAV.s = pr.s; }
+  if (g.kind !== 'oev' && NAV.off >= 3 && !NAV.reBusy && Date.now() - NAV.offT > 6000 && !NAV.said.off) { NAV.said.off = 1; navSay('Abseits der Route. Ich berechne neu.'); navReroute(); }
+  /* Etappe fertig → nächste */
+  const toEnd = g.len - NAV.s;
+  if (g.kind !== 'oev' && toEnd < 20 && pr.d < 40) {
+    if (NAV.k === NAV.segs.length - 1) { if (!NAV.said.ziel) { NAV.said.ziel = 1; navSay(`Du hast dein Ziel erreicht: ${g.to}.`); } }
+    else { navGo(1); return; }
+  }
+  if (g.kind === 'oev') {
+    const now = Date.now() / 1000;
+    if (!NAV.said.aus && (toEnd < 700 || (g.arr && now > g.arr - 90))) { NAV.said.aus = 1; navSay(`Nächster Halt ${g.to}. Bitte aussteigen.`); }
+    if (NAV.k < NAV.segs.length - 1 && toEnd < 60 && g.arr && now > g.arr - 30) { navGo(1); return; }
+  } else {
+    const t = g.turns.find(x => x.s > NAV.s + 3);
+    if (t) {
+      const d = t.s - NAV.s, [w1, w2] = navWarn(g), key = Math.round(t.s);
+      if (d <= w2 && !NAV.said['n' + key]) { NAV.said['n' + key] = NAV.said['f' + key] = 1; navSay(`Jetzt ${navTxt(t.a)}.`); }
+      else if (d <= w1 && d > w2 * 1.6 && !NAV.said['f' + key]) { NAV.said['f' + key] = 1; navSay(`In ${navDistSay(d)} ${navTxt(t.a)}.`); }
+    }
+  }
+  navShow(pr.d);
+}
+/* Neu berechnen: von hier zurück auf die Linie (etwa 250 m weiter vorne), Rest der Linie bleibt */
+async function navReroute() {
+  const g = NAV.segs[NAV.k]; if (!g || g.kind === 'oev' || NAV.reBusy) return;
+  const me = NAV.lastFix || (ME.pos && {lat:ME.pos.lat, lon:ME.pos.lng}); if (!me) { status('Noch kein Standort – kurz warten.', true); return; }
+  NAV.reBusy = true; $('#navre').disabled = true; $('#navre').textContent = 'Rechne…';
+  try {
+    const xy = navXY([me.lat, me.lon], g.lat0), pr = navProj(g, xy, NAV.s);
+    const sJoin = Math.min(g.len, Math.max(NAV.s, pr.s) + 250);
+    let j = 0; while (j < g.cum.length - 1 && g.cum[j] < sJoin) j++;
+    const tgt = {lat:g.geo[j][0], lon:g.geo[j][1]};
+    const r = await route(g.prof, {lat:me.lat, lon:me.lon}, tgt);
+    g.geo = [...r.geo, ...g.geo.slice(j + 1)]; navPrep(g);
+    NAV.s = 0; NAV.off = 0; NAV.said = {};
+    navSegStart(false, true); navSay(r.est ? 'Kein Routing erreichbar. Gerade Linie zurück zur Route.' : 'Neue Route.');
+  } catch(e) { status('Neu berechnen ging nicht – Netz prüfen.', true); }
+  NAV.reBusy = false; $('#navre').disabled = false; $('#navre').textContent = 'Neu berechnen';
+}
+/* Rest der Fahrt: diese Etappe mit ihrem Tempo, spätere wie geplant; mit ÖV gilt der Fahrplan */
+function navRest() {
+  const g = NAV.segs[NAV.k], now = Date.now() / 1000, left = Math.max(0, g.len - NAV.s);
+  let sec = g.kind === 'oev' ? Math.max(0, (g.arr || now) - now) : left / (g.v || 1.3), dist = left, t = now + sec, hint = '', warn = false;
+  for (let i = NAV.k + 1; i < NAV.segs.length; i++) {
+    const x = NAV.segs[i]; dist += x.len;
+    if (x.kind === 'oev') {
+      if (i === NAV.k + 1 && x.dep) { const spare = Math.round((x.dep - t) / 60); hint = `${x.label} ab ${fmt(x.dep)}${x.plat ? `, Gleis ${x.plat}` : ''} – ${spare >= 0 ? `${spare} min Reserve` : `${-spare} min zu spät`}`; warn = spare < 1; }
+      t = Math.max(t, x.arr || t);
+    } else t += x.len / (x.v || 1.3);
+  }
+  return {dist, t, hint, warn};
+}
+function navShow(off) {
+  const g = NAV.segs[NAV.k]; if (!g) return;
+  const main = $('#navtop .navmain'), r = navRest();
+  main.classList.toggle('oev', g.kind === 'oev'); main.classList.remove('ok');
+  let next = null;
+  if (g.kind === 'oev') {
+    $('#navico').innerHTML = NAVICO.oev; $('#navdist').textContent = `${g.label}`;
+    $('#navins').textContent = `Richtung ${g.dir} · aussteigen in ${g.to}${g.arr ? ` (${fmt(g.arr)})` : ''}`;
+  } else {
+    const t = g.turns.find(x => x.s > NAV.s + 3), last = NAV.k === NAV.segs.length - 1;
+    if (t) {
+      $('#navico').innerHTML = navArrow(t.a); $('#navdist').textContent = navDist(t.s - NAV.s);
+      $('#navins').textContent = navTxt(t.a)[0].toUpperCase() + navTxt(t.a).slice(1);
+      next = g.turns.find(x => x.s > t.s + 3);
+      next = next && next.s - t.s < 250 ? `Danach ${navTxt(next.a)}` : null;
+    } else {
+      const d = Math.max(0, g.len - NAV.s);
+      if (d < 25 && last) { main.classList.add('ok'); $('#navico').innerHTML = NAVICO.ziel; $('#navdist').textContent = 'Ziel erreicht'; $('#navins').textContent = g.to; }
+      else { $('#navico').innerHTML = last ? NAVICO.ziel : navArrow(null); $('#navdist').textContent = navDist(d); $('#navins').textContent = last ? `Geradeaus bis zum Ziel ${g.to}` : `Geradeaus bis ${g.to}`; }
+      const x = NAV.segs[NAV.k + 1];
+      if (!last && x) next = x.kind === 'oev' ? `Dann ${x.label} Richtung ${x.dir}${x.plat ? `, Gleis ${x.plat}` : ''}` : `Dann weiter ${x.n}`;
+    }
+  }
+  $('#navthen').hidden = !next; $('#navthen').textContent = next || '';
+  $('#navoff').hidden = !(g.kind !== 'oev' && NAV.off >= 3);
+  $('#naveta').textContent = `Ankunft ${fmt(r.t)}`;
+  $('#navrest').textContent = `${navMin(r.t - Date.now() / 1000)} · ${navDist(r.dist)}${NAV.segs.length > 1 ? ` · Etappe ${NAV.k + 1}/${NAV.segs.length}` : ''}${!ME.pos ? ' · warte auf GPS…' : ''}`;
+  const h = $('#navhint'); h.textContent = r.hint; h.classList.toggle('wl', r.warn); h.hidden = !r.hint;
+  $('#navprev').disabled = NAV.k === 0; $('#navnext').disabled = NAV.k >= NAV.segs.length - 1;
+}
+$('#navend').addEventListener('click', navEnd);
+$('#navre').addEventListener('click', navReroute);
+$('#navprev').addEventListener('click', () => navGo(-1));
+$('#navnext').addEventListener('click', () => navGo(1));
+$('#navsnd').addEventListener('click', () => {
+  const on = !navSnd(); try { localStorage.setItem('kp-navton', on ? '1' : '0'); } catch(e) {}
+  $('#navsnd').setAttribute('aria-pressed', on ? 'true' : 'false'); $('#navsnd').textContent = on ? '🔊' : '🔇';
+  if (!on) try { speechSynthesis.cancel(); } catch(e) {} else navSay('Ansagen an.');
+});
+/* Restzeit auch ohne neuen GPS-Wert weiterzählen */
+setInterval(() => { if (NAV.on) navShow(); }, 10e3);
+
 /* ---------- Konto: Anmelden und Abgleich mit dem Pi (PocketBase über Tailscale Funnel) ---------- */
 /* Ohne Anmeldung bleibt alles wie bisher lokal. Angemeldet werden Routen, Favoriten und Einstellungen
    (Gefährte, Tempo, Auto, abgestellte Gefährte) mit dem Pi abgeglichen; pro Eintrag gewinnt die neuere Änderung.
