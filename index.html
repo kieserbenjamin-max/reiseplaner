@@ -86,6 +86,15 @@ body.nomap .mapwrap{display:none}
 .favr .fn{font-size:14px;overflow:hidden;text-overflow:ellipsis}.favr .fn small{display:block;color:var(--mut);font-size:12px}
 .favr input{min-height:38px;font-size:15px;padding:4px 8px;text-align:left}
 @media(max-width:600px){.favr{grid-template-columns:36px minmax(0,1fr) 44px}.favr input{grid-column:2/3}}
+/* Live-Standort auf der Karte: blauer Punkt wie in Google Maps, Genauigkeitskreis, Richtungskegel beim Fahren */
+.meloc{width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
+.meloc.on{color:#1a73e8}.meloc.follow{color:#fff;background:#1a73e8;border-color:#1a73e8}
+.meloc.busy svg{animation:puls 1s ease-in-out infinite}
+.medot{position:relative;width:22px;height:22px}
+.medot i{position:absolute;inset:0;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);z-index:2}
+.medot.old i{background:#8a99a6}
+.medot b{position:absolute;left:50%;top:50%;width:0;height:0;margin:-34px 0 0 -16px;border:16px solid transparent;border-top:34px solid rgba(26,115,232,.4);border-bottom:0;transform-origin:16px 34px;transform:rotate(var(--h,0deg));display:none;z-index:1}
+.medot.dir b{display:block}
 .msearch input{width:min(300px,62vw);min-height:40px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .sug button:hover,.sug button:focus-visible,.sug button.act{background:var(--bg)}
 .sug small{color:var(--mut);font-size:12px;white-space:nowrap}
@@ -663,6 +672,83 @@ const SearchCtl = L.Control.extend({options:{position:'topleft'}, onAdd() {
   const d = L.DomUtil.create('div', 'msearch'); d.innerHTML = '<input type="text" data-ac data-ac-go placeholder="Ort auf der Karte suchen" aria-label="Ort auf der Karte suchen" autocomplete="off">';
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; }});
 map.addControl(new SearchCtl());
+/* ---------- Live-Standort auf der Karte ----------
+   Knopf unten rechts: 1× tippen = Punkt zeigen und Karte folgt; Karte verschieben = Folgen aus (Punkt bleibt);
+   nochmals tippen = wieder hinfahren und folgen; tippen während «folgt» = ausschalten.
+   Läuft nur, solange die Seite sichtbar ist (Akku). Eingeschaltet bleibt es nach Neuladen – nur auf diesem Gerät (eigener Schlüssel «kp-live», wird nicht abgeglichen). */
+const liveSet = v => { try { v ? localStorage.setItem('kp-live', '1') : localStorage.removeItem('kp-live'); } catch(e) {} };
+const liveWar = () => { try { return localStorage.getItem('kp-live') === '1'; } catch(e) { return false; } };
+const ME = {on:false, watch:null, marker:null, circle:null, pos:null, follow:false, first:true, t:0};
+const meIcon = L.divIcon({className:'', html:'<div class="medot"><b></b><i></i></div>', iconSize:[22, 22], iconAnchor:[11, 11]});
+const LiveCtl = L.Control.extend({options:{position:'bottomright'}, onAdd() {
+  const b = L.DomUtil.create('button', 'meloc'); b.type = 'button'; b.id = 'meloc';
+  b.title = 'Mein Standort auf der Karte'; b.setAttribute('aria-label', 'Mein Standort auf der Karte anzeigen');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  L.DomEvent.disableClickPropagation(b);
+  L.DomEvent.on(b, 'click', meTap); return b; }});
+map.addControl(new LiveCtl());
+function meBtn() {
+  const b = $('#meloc'); if (!b) return;
+  const on = ME.on;
+  b.classList.toggle('on', on); b.classList.toggle('follow', on && ME.follow); b.classList.toggle('busy', on && !ME.pos);
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = !on ? 'Mein Standort auf der Karte' : ME.follow ? 'Standort ausschalten' : 'Zu meinem Standort';
+}
+function meTap() {
+  if (!ME.on) { meStart(true); return; }
+  if (ME.follow) { meStop(); return; }
+  ME.follow = true; if (ME.pos) map.setView(ME.pos, Math.max(map.getZoom(), 16)); meBtn();
+}
+function meStart(user) {
+  if (!navigator.geolocation) { status('Dieser Browser kann den Standort nicht bestimmen.', true); return; }
+  ME.on = true; liveSet(true); ME.follow = !!user; ME.first = true; meBtn();
+  meWatch();
+}
+function meWatch() {
+  if (ME.watch != null || !ME.on) return;
+  ME.watch = navigator.geolocation.watchPosition(meUpdate, err => {
+    if (err.code === 1) { meStop(); status('Standort nicht erlaubt – in den Einstellungen des Browsers bzw. Handys für diese Seite freigeben.', true); }
+    else if (!ME.pos) status('Standort wird noch gesucht… (draussen geht es meist schneller)');
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+}
+function mePause() { if (ME.watch != null) { navigator.geolocation.clearWatch(ME.watch); ME.watch = null; } }
+function meStop() {
+  mePause(); ME.on = false; liveSet(false); ME.follow = false; ME.pos = null;
+  if (ME.marker) { map.removeLayer(ME.marker); ME.marker = null; }
+  if (ME.circle) { map.removeLayer(ME.circle); ME.circle = null; }
+  meBtn();
+}
+function meUpdate(pos) {
+  const c = pos.coords, ll = L.latLng(c.latitude, c.longitude), acc = Math.max(3, c.accuracy || 0);
+  ME.pos = ll; ME.t = Date.now();
+  if (!ME.marker) {
+    ME.circle = L.circle(ll, {radius:acc, color:'#1a73e8', weight:1, opacity:.5, fillColor:'#1a73e8', fillOpacity:.12, interactive:false}).addTo(map);
+    ME.marker = L.marker(ll, {icon:meIcon, interactive:true, keyboard:false, zIndexOffset:1000}).addTo(map)
+      .bindTooltip('', {direction:'top', offset:[0, -12]});
+  } else { ME.marker.setLatLng(ll); ME.circle.setLatLng(ll).setRadius(acc); }
+  ME.marker.setTooltipContent(`Mein Standort (± ${Math.round(acc)} m)`);
+  const el = ME.marker.getElement() && ME.marker.getElement().querySelector('.medot');
+  if (el) {
+    const dir = c.heading != null && !isNaN(c.heading) && (c.speed || 0) > 0.7;
+    el.classList.toggle('dir', dir); if (dir) el.style.setProperty('--h', c.heading + 'deg');
+    el.classList.remove('old');
+  }
+  if (ME.first) { ME.first = false; if (ME.follow) map.setView(ll, Math.max(map.getZoom(), 16)); status(''); }
+  else if (ME.follow) map.panTo(ll, {animate:true});
+  meBtn();
+}
+/* Verschiebt man die Karte von Hand, hört sie auf zu folgen (der Punkt bleibt) */
+map.on('dragstart', () => { if (ME.follow) { ME.follow = false; meBtn(); } });
+/* Akku sparen: im Hintergrund kein GPS; beim Zurückkommen weiter. Alter Punkt (> 1 min) wird grau. */
+document.addEventListener('visibilitychange', () => {
+  if (!ME.on) return;
+  if (document.visibilityState === 'visible') meWatch(); else mePause();
+});
+setInterval(() => { if (ME.marker && Date.now() - ME.t > 60e3) { const el = ME.marker.getElement(); el && el.querySelector('.medot').classList.add('old'); } }, 15e3);
+/* Beim Öffnen: war der Standort eingeschaltet und ist er erlaubt, gleich wieder zeigen (ohne die Karte zu verschieben) */
+if (liveWar()) {
+  if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({name:'geolocation'}).then(p => { if (p.state === 'granted') meStart(false); else if (p.state === 'denied') liveSet(false); }).catch(() => {});
+}
 function mapSearchGo(it) {
   const ll = L.latLng(it.lat, it.lon); map.setView(ll, Math.max(map.getZoom(), 15));
   setTimeout(() => map.fire('click', {latlng:ll, name:it.name}), 350);
