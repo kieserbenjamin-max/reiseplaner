@@ -30,21 +30,21 @@ button,input,select{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-header{--hb:#00463c;--hi:#fff;--hm:#cfe9df;background:var(--hb);color:var(--hi);padding:calc(14px + env(safe-area-inset-top)) max(3vw,16px,env(safe-area-inset-right)) 18px max(3vw,16px,env(safe-area-inset-left));transition:background .25s}
+header{--hb:#00463c;--hi:#fff;--hm:#cfe9df;background:var(--hb);color:var(--hi);padding:calc(6px + env(safe-area-inset-top)) max(3vw,16px,env(safe-area-inset-right)) 8px max(3vw,16px,env(safe-area-inset-left));transition:background .25s}
 header[data-p=touren]{--hb:#4a3423;--hm:#ead9c6}
 header[data-p=routen]{--hb:#e6eee8;--hi:#13201a;--hm:#4b5d55}
 header[data-p=einst]{--hb:#26302c;--hm:#c5d1cb}
-.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:2px}
 .brand{font:700 15px/1 "Inter Tight",sans-serif;letter-spacing:.01em;opacity:.85;margin-right:auto}
 .nav{display:flex;gap:4px;flex-wrap:wrap}
-.nav a{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:99px;color:var(--hi);text-decoration:none;font-weight:600;font-size:15px;opacity:.8}
+.nav a{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:99px;color:var(--hi);text-decoration:none;font-weight:600;font-size:15px;opacity:.8}
 .nav a svg{width:18px;height:18px;flex:none}
 .nav a[aria-current=page]{opacity:1;background:color-mix(in srgb,var(--hi) 16%,transparent)}
 .nav a:hover{opacity:1}
-.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
-header h1{font-size:clamp(26px,3.4vw,38px)}
-header p{margin:6px 0 0;color:var(--hm);max-width:70ch}
-.hpic{width:min(300px,32vw);height:74px}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center}
+header h1{font-size:clamp(20px,2.2vw,26px);display:flex;align-items:center;gap:4px}
+header p{margin:2px 0 4px;color:var(--hm);max-width:70ch;font-size:14px}
+.hpic{width:min(150px,16vw);height:36px}
 .hpic svg{width:100%;height:100%;display:block}
 @media(max-width:700px){
   .nav{position:fixed;left:0;right:0;bottom:0;z-index:2000;justify-content:space-around;gap:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -52,7 +52,7 @@ header p{margin:6px 0 0;color:var(--hm);max-width:70ch}
   .nav a[aria-current=page]{color:var(--acc2);background:color-mix(in srgb,var(--acc2) 12%,transparent)}
   .nav a svg{width:22px;height:22px}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-  .hpic{display:none}.hd{grid-template-columns:1fr}.top{margin-bottom:6px}
+  .hpic{display:none}.hd{grid-template-columns:1fr}.top{margin-bottom:0}
 }
 body.nomap .app{grid-template-columns:minmax(0,760px);grid-template-areas:"form" "res"}
 body.nomap .mapwrap{display:none}
@@ -114,6 +114,18 @@ body.navon .leaflet-top{display:none}
 .navbtns button[aria-pressed=false]{opacity:.5}
 .navgo{background:#1a73e8!important;border-color:#1a73e8!important;color:#fff!important}
 @media(max-width:420px){.navtx b{font-size:26px}.navtx span{font-size:16px}#navprev{display:none}}
+/* Weltkarte flächentreu (Equal Earth) über der Leaflet-Karte; Zoomknöpfe, Suche und Standort der Leaflet-Karte sind dann aus */
+.eqe{position:absolute;inset:0;z-index:650;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+.eqe canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.eqe canvas:active{cursor:grabbing}
+body.eqon #map .leaflet-control-zoom,body.eqon .msearch,body.eqon .meloc{display:none}
+.eqbtns{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.eqbtns button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.eqbtns .eqback{font-size:14px;font-weight:700;color:#fff;background:var(--acc);border-color:var(--acc);padding:0 12px}
+.eqsrc{position:absolute;left:6px;bottom:4px;font-size:11px;color:var(--mut);background:color-mix(in srgb,var(--card) 80%,transparent);padding:1px 6px;border-radius:5px;pointer-events:none}
+.eqmsg{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-weight:600;color:var(--mut);pointer-events:none}
+.eqtip{position:absolute;z-index:3;display:grid;gap:1px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;box-shadow:0 6px 18px rgba(0,0,0,.22);pointer-events:none;font-size:13px;white-space:nowrap}
+.eqtip b{font:600 15px/1.2 "Inter Tight",Inter,sans-serif}.eqtip span{color:var(--mut);font-variant-numeric:tabular-nums}
 /* Live-Standort auf der Karte: blauer Punkt wie in Google Maps, Genauigkeitskreis, Richtungskegel beim Fahren */
 .meloc{width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--mut);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:0}
 .meloc.on{color:#1a73e8}.meloc.follow{color:#fff;background:#1a73e8;border-color:#1a73e8}
@@ -145,6 +157,35 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .tabs button[aria-selected=true]{background:var(--acc);color:#fff}
 .hint a{color:var(--acc2);font-weight:600}
 .hint{font-size:14px;color:var(--mut);margin:0 0 12px}
+/* Infotexte hinter (i): Knopf .ib[data-ib=x] schaltet body.i-x, Text .tip.t-x erscheint */
+.ib{display:inline-grid;place-items:center;width:44px;height:44px;margin:-12px -10px -12px -6px;padding:0;border:0;background:none;color:var(--mut);cursor:pointer;vertical-align:middle;flex:none}
+.ib::before{content:"i";display:grid;place-items:center;width:19px;height:19px;border-radius:50%;border:1.5px solid currentColor;font:italic 700 13px/1 Georgia,"Times New Roman",serif}
+.ib[aria-expanded=true]{color:var(--acc2)}
+.ib[aria-expanded=true]::before{background:var(--acc2);border-color:var(--acc2);color:var(--card)}
+header .ib{color:var(--hm)}header .ib[aria-expanded=true]::before{background:var(--hi);border-color:var(--hi);color:var(--hb)}
+.tip{display:none}
+.hint.tip{background:color-mix(in srgb,var(--acc2) 7%,var(--card));border-left:3px solid var(--acc2);border-radius:0 9px 9px 0;padding:8px 11px}
+body.i-hd .t-hd,body.i-mode .t-mode,body.i-rg .t-rg,body.i-days .t-days,body.i-tmap .t-tmap,body.i-gpx .t-gpx,body.i-routen .t-routen{display:block}
+.lab .ib,label .ib{margin-left:0}
+.acts .ib,.acts .ib:hover{border:0!important;background:none!important;min-height:44px;padding:0}
+.tabsrow{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:center;margin:16px 0 12px}.tabsrow .tabs{margin:0}.tabsrow .ib{margin:0 -4px}
+/* Gefährte: zugeklappt, Zusammenfassung zeigt die gewählten */
+.fold{border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 12px}
+.fold>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:48px;padding:6px 0;cursor:pointer}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary .lab{margin-right:2px}
+.fold>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s;flex:none}
+.fold[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.fsum{display:flex;flex-wrap:wrap;gap:5px}
+.fsum .pill{font-size:12px;padding:1px 8px;min-height:22px}
+.fold[open]>summary .fsum{display:none}
+.fold .chips{padding:2px 0 4px}
+.fold .foldok{display:flex;justify-content:flex-end;padding:8px 0 12px}
+/* Meine Routen: Filter kompakt als Auswahllisten */
+.rfil{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-bottom:12px}
+.rfil label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.rfil select{font-weight:400;color:var(--ink)}
+@media(min-width:901px) and (max-width:1100px){.rfil{grid-template-columns:1fr 1fr}}
 .pt{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .pt.fix{grid-template-columns:30px minmax(0,1fr)}
 .pt .nm{padding:9px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -197,7 +238,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <a href="#einst" data-go="einst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</a>
     </nav>
   </div>
-  <div class="hd"><div><h1 id="h-t">Unterwegs</h1><p id="h-s"></p></div><div class="hpic" id="h-pic" aria-hidden="true"></div></div>
+  <div class="hd"><div><h1><span id="h-t">Unterwegs</span><button type="button" class="ib" data-ib="hd" aria-expanded="false" aria-label="Was diese Seite kann" title="Info"></button></h1><p id="h-s" class="tip t-hd"></p></div><div class="hpic" id="h-pic" aria-hidden="true"></div></div>
 </header>
 <main class="app">
 <div class="form">
@@ -212,19 +253,20 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
   </div>
   <div class="f"><div class="segc zeit" role="group" aria-label="Die Zeit gilt für"><button type="button" data-zeit="ab" aria-pressed="true">Abfahrt</button><button type="button" data-zeit="an" aria-pressed="false">Ankunft</button></div><div class="row nl"><input type="datetime-local" id="when" aria-label="Abfahrt"><button type="button" class="ic neu" id="now" title="Zeit auf jetzt setzen">Jetzt</button></div></div>
-  <div class="f"><span class="lab">Welche Gefährte hast du dabei?</span>
+  <details class="f fold" id="modesbox"><summary><span class="lab">Gefährte</span><span class="fsum" id="modesum"></span></summary>
     <div class="chips" id="modes"></div>
     <label class="chk"><input type="checkbox" id="carry"> Velo / E-Bike im ÖV mitnehmen (Velobillett)</label>
-  </div>
+    <div class="foldok"><button type="button" class="add" id="modesok">Fertig</button></div>
+  </details>
   <div class="f"><span class="lab">Abgestellte Gefährte (z.B. altes Velo am Bahnhof)</span>
     <div id="depots"></div>
     <button type="button" class="add" id="adddep">+ Gefährt an einem Ort hinzufügen</button>
   </div>
-  <div class="tabs" role="tablist">
+  <div class="tabsrow"><div class="tabs" role="tablist">
     <button type="button" role="tab" id="t-auto" aria-selected="true">Automatisch vergleichen</button>
     <button type="button" role="tab" id="t-man" aria-selected="false">Etappen selbst festlegen</button>
-  </div>
-  <p class="hint" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit (bei «Ankunft»: späteste Abfahrt zuerst).<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
+  </div><button type="button" class="ib" data-ib="mode" aria-expanded="false" aria-label="Info zu den beiden Arten" title="Info"></button></div>
+  <p class="hint tip t-mode" id="h-auto">Sucht Bahnhöfe und Haltestellen rund um Start und Ziel, rechnet jede Kombination aus Zubringer, ÖV und Weiterfahrt durch und sortiert nach Ankunftszeit (bei «Ankunft»: späteste Abfahrt zuerst).<span id="h-auto2" hidden> Deine Zwischenhalte und Wegpunkte gelten im Modus «Etappen selbst festlegen».</span></p>
   <div id="manual" hidden></div>
   <button class="go" id="go" type="submit" data-label="Route berechnen">Route berechnen</button>
 </form>
@@ -234,34 +276,35 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
     <button type="button" class="ic neu" id="tclear" aria-label="Tour leeren" title="Alles löschen">Neu</button>
   </div>
   <div class="trow"><label class="chk" style="margin:0"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label><button type="button" class="add sm" id="trev">⇄ Richtung umkehren</button></div>
-  <div class="f rgen" id="rgen"><span class="lab">Rundtour vorschlagen lassen</span>
+  <div class="f rgen" id="rgen"><span class="lab">Rundtour vorschlagen lassen<button type="button" class="ib" data-ib="rg" aria-expanded="false" aria-label="Info zu den Vorschlägen" title="Info"></button></span>
     <div class="rgrow"><input type="number" id="rglen" min="1" step="1" inputmode="decimal" aria-label="Länge der Rundtour"><div class="segc" id="rgunit" role="group" aria-label="Einheit"><button type="button" data-u="km">km</button><button type="button" data-u="h">Std.</button></div><button type="button" class="add sm" id="rggo">3 Vorschläge</button></div>
-    <p class="hint" style="margin:4px 0 0">Ab dem Start in drei Richtungen, ohne Wegpunkte. Einen Vorschlag übernehmen, dann wie gewohnt anpassen.</p></div>
+    <p class="hint tip t-rg" style="margin:6px 0 0">Ab dem Start in drei Richtungen, ohne Wegpunkte. Einen Vorschlag übernehmen, dann wie gewohnt anpassen.</p></div>
   <div class="row f" id="tto-row">
     <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" data-ac placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
     <span></span>
   </div>
-  <div class="f"><span class="lab">Wegpunkte (die Tour führt hindurch)</span><div id="tvia"></div>
+  <div class="f"><span class="lab">Wegpunkte<button type="button" class="ib" data-ib="tmap" aria-expanded="false" aria-label="Info zu den Wegpunkten" title="Info"></button></span><p class="hint tip t-tmap" style="margin:0">Die Tour führt durch die Wegpunkte. Tipp: Auf die Karte tippen, um Start, Ziel oder Wegpunkte zu setzen.</p><div id="tvia"></div>
     <button type="button" class="add" id="taddvia">+ Wegpunkt</button></div>
-  <div class="f"><span class="lab">Mehrtagestour</span>
+  <div class="f"><span class="lab">Mehrtagestour<button type="button" class="ib" data-ib="days" aria-expanded="false" aria-label="Info zur Mehrtagestour" title="Info"></button></span>
     <label class="chk" style="margin:0"><input type="checkbox" id="tdays"> Automatisch auf Tage aufteilen, etwa <input type="number" id="tdaykm" min="10" step="5" class="numin" aria-label="Kilometer pro Tag"> km pro Tag</label>
-    <p class="hint" style="margin:4px 0 0">Oder bei einem Wegpunkt «Übernachtung» ankreuzen – dann endet dort eine Etappe.</p></div>
+    <p class="hint tip t-days" style="margin:6px 0 0">Oder bei einem Wegpunkt «Übernachtung» ankreuzen – dann endet dort eine Etappe.</p></div>
   <div class="f"><span class="lab">Sportart</span><div class="chips" id="tsport" role="radiogroup" aria-label="Sportart"></div></div>
   <div class="f"><label for="twhen">Start um</label><input type="datetime-local" id="twhen"></div>
-  <p class="hint">Tipp: Auf die Karte tippen, um Start, Ziel oder Wegpunkte zu setzen.</p>
   <button class="go" id="tgo" type="submit" data-label="Tour planen">Tour planen</button>
-  <div class="acts" style="margin-top:10px"><label class="filebtn">GPX-Datei laden<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label></div>
-  <p class="hint" style="margin:4px 0 0">Eine Tour aus Komoot, Garmin oder von Freunden ansehen: Profil, Steilstellen, Wetter und Highlights.</p>
+  <div class="acts" style="margin-top:10px;align-items:center"><label class="filebtn">GPX-Datei laden<input type="file" id="tgpx" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label><button type="button" class="ib" data-ib="gpx" aria-expanded="false" aria-label="Info zum GPX laden" title="Info" style="margin:0"></button></div>
+  <p class="hint tip t-gpx" style="margin:6px 0 0">Eine Tour aus Komoot, Garmin oder von Freunden ansehen: Profil, Steilstellen, Wetter und Highlights.</p>
 </form>
 <div class="pf" data-p="routen" hidden>
-  <div class="f"><label for="rq">Suchen</label><input type="text" id="rq" placeholder="Name, Ort oder Sammlung" autocomplete="off"></div>
-  <div class="f"><span class="lab">Sammlungen</span><div class="chips" id="rcoll"></div></div>
-  <div class="f"><span class="lab">Art</span><div class="segc" id="rtyp" role="group" aria-label="Nach Art filtern"></div></div>
-  <div class="f" id="rsport-f"><span class="lab">Sportart</span><div class="segc" id="rsport" role="group" aria-label="Nach Sportart filtern"></div></div>
-  <div class="f"><span class="lab">Länge</span><div class="segc" id="rlen" role="group" aria-label="Nach Länge filtern"></div></div>
-  <div class="f" id="rdiff-f"><span class="lab">Schwierigkeit</span><div class="segc" id="rdiff" role="group" aria-label="Nach Schwierigkeit filtern"></div></div>
-  <div class="f"><span class="lab">Sortieren</span><div class="segc" id="rsort" role="group" aria-label="Sortieren nach"></div></div>
-  <p class="hint" id="rhint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
+  <div class="f"><label for="rq" style="display:flex;align-items:center">Suchen<button type="button" class="ib" data-ib="routen" aria-expanded="false" aria-label="Info zu Meine Routen" title="Info"></button></label><input type="text" id="rq" placeholder="Name, Ort oder Sammlung" autocomplete="off"></div>
+  <div class="rfil" id="rfil">
+    <label>Sammlung<select id="rcoll"></select></label>
+    <label>Art<select id="rtyp"></select></label>
+    <label id="rsport-f">Sportart<select id="rsport"></select></label>
+    <label>Länge<select id="rlen"></select></label>
+    <label id="rdiff-f">Schwierigkeit<select id="rdiff"></select></label>
+    <label>Sortieren<select id="rsort"></select></label>
+  </div>
+  <p class="hint tip t-routen" id="rhint">Deine Routen liegen nur in diesem Browser. Unter Einstellungen kannst du sie als Datei sichern und auf ein anderes Gerät übertragen. Zum Weitergeben an die Familie: «Teilen».</p>
 </div>
 <div class="pf set" data-p="einst" hidden>
   <h2 class="sec-h">Konto</h2>
@@ -505,7 +548,7 @@ st.mid = (st.mid || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0}
 if (st.legs.length !== st.mid.length + 1) { st.mid = DEF.mid.slice(); st.legs = DEF.legs.slice(); }
 const CARDEF = {el:{cons:16.2, price:0.30}, benzin:{cons:6.5, price:1.85}, diesel:{cons:5.5, price:1.95}};
 st.car = Object.assign({name:'Citroën ë-C4 (50 kWh)', type:'el', cons:16.2, bat:46.3, price:0.30}, st.car || {});
-st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tsport = st.tsport || 'velo';
+st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== false; st.tsport = st.tsport && st.tsport !== 'ruhig' ? st.tsport : 'velo'; // «Velo ruhig» gibt es seit 14.12.2026 nicht mehr
 st.tvia = (st.tvia || []).map(v => typeof v === 'string' ? {q:v, n:false} : v);
 st.tdays = Object.assign({on:false, km:60}, st.tdays || {});
 st.rg = Object.assign({len:40, u:'km'}, st.rg || {});
@@ -530,8 +573,23 @@ const locStr = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}
 const nowLocal = () => locStr(new Date());
 $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry;
 $('#modes').innerHTML = KEYS.map(k => `<label class="chip" style="--c:${MODES[k].c}"><input type="checkbox" data-m="${k}" ${st.on[k]?'checked':''} ${k==='fuss'?'disabled':''}><span>${MODES[k].n}</span></label>`).join('');
-$('#modes').addEventListener('change', e => { const k = e.target.dataset.m; if (k) { st.on[k] = e.target.checked; save(); } });
-$('#carry').addEventListener('change', e => { st.carry = e.target.checked; save(); });
+$('#modes').addEventListener('change', e => { const k = e.target.dataset.m; if (k) { st.on[k] = e.target.checked; save(); modeSum(); } });
+/* Gefährte zugeklappt: in der Zeile stehen die gewählten; «Fertig» oder ein Tippen ausserhalb klappt wieder zu */
+function modeSum() {
+  $('#modesum').innerHTML = KEYS.filter(k => st.on[k]).map(k => `<span class="pill lt" style="--c:${MODES[k].c}">${esc(MODES[k].n)}</span>`).join('')
+    + (st.carry ? '<span class="pill lt" style="--c:#5b6a63">+ Velobillett</span>' : '');
+}
+modeSum();
+$('#modesok').addEventListener('click', () => { $('#modesbox').open = false; $('#modesbox summary').focus(); });
+document.addEventListener('pointerdown', e => { const b = $('#modesbox'); if (b.open && !b.contains(e.target) && !e.target.closest('.sug')) b.open = false; });
+/* Infotexte hinter (i): ein Knopf pro Thema schaltet body.i-<thema>; gilt auch für Texte, die später neu gezeichnet werden */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.ib[data-ib]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k = b.dataset.ib, on = document.body.classList.toggle('i-' + k);
+  document.querySelectorAll(`.ib[data-ib="${k}"]`).forEach(x => x.setAttribute('aria-expanded', on));
+});
+$('#carry').addEventListener('change', e => { st.carry = e.target.checked; save(); modeSum(); });
 const DEPM = ['velo','ebike25','ebike45','trotti','autod'];
 function renderDepots() {
   $('#depots').innerHTML = st.depots.map((d, i) => `<div class="dep"><input type="text" data-ac data-dp="${i}" value="${esc(d.place)}" placeholder="z.B. Lupfig (Bahnhof)" aria-label="Ort des Gefährts"><select data-dm="${i}" aria-label="Gefährt">${DEPM.map(k => `<option value="${k}" ${d.mode===k?'selected':''}>${MODES[k].n.replace(' (P+R)','')}</option>`).join('')}</select><button type="button" class="ic" data-dd="${i}" aria-label="Entfernen">×</button></div>`).join('');
@@ -597,7 +655,7 @@ $('#t-man').addEventListener('click', () => setTab('man'));
 
 function renderManual() {
   const n = st.mid.length + 2;
-  const h = ['<p class="hint"><b>Zwischenhalt</b>: Halt mit Aufenthalt, hier kannst du auch das Gefährt wechseln. <b>Wegpunkt</b>: Die Strecke führt nur hindurch, ohne Puffer. Beides kannst du auch per Klick auf die Karte setzen.</p>'];
+  const h = ['<p class="hint tip t-mode"><b>Zwischenhalt</b>: Halt mit Aufenthalt, hier kannst du auch das Gefährt wechseln. <b>Wegpunkt</b>: Die Strecke führt nur hindurch, ohne Puffer. Beides kannst du auch per Klick auf die Karte setzen.</p>'];
   for (let i = 0; i < n; i++) {
     const last = i === n - 1;
     if (i === 0 || last) h.push(`<div class="pt fix"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(i === 0 ? (st.from || 'Start') : (st.to || 'Ziel'))}</span></div>`);
@@ -677,13 +735,17 @@ const OVER = {
   'Velorouten weltweit': L.tileLayer('https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png', {maxZoom:19, maxNativeZoom:18, opacity:.8, attribution:'Routen © waymarkedtrails.org, OpenStreetMap-Mitwirkende'}),
   'Mountainbike-Routen weltweit': L.tileLayer('https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png', {maxZoom:19, maxNativeZoom:18, opacity:.8, attribution:'Routen © waymarkedtrails.org, OpenStreetMap-Mitwirkende'})
 };
+/* Weltkarte flächentreu (Equal Earth): eigene «Grundkarte» ohne Kacheln, gezeichnet über der Karte (Abschnitt unten) */
+const EQN = 'Welt flächentreu (Equal Earth)';
+const EQ = {lg:L.layerGroup(), on:false, box:null, cv:null, ready:null, feats:null, mesh:null, prev:'Landeskarte', v:{k:1, x:0, y:0}, ptr:new Map(), sel:null, pinF:null, raf:0};
+BASE[EQN] = EQ.lg;
 L.control.layers(BASE, OVER).addTo(map);
 st.over = st.over || [];
 st.over.forEach(n => OVER[n] && OVER[n].addTo(map));
 map.on('overlayadd', e => { if (!st.over.includes(e.name)) st.over.push(e.name); save(); });
 map.on('overlayremove', e => { st.over = st.over.filter(n => n !== e.name); save(); });
 if (st.layer && BASE[st.layer] && st.layer !== 'Landeskarte') { map.removeLayer(swiss); BASE[st.layer].addTo(map); }
-map.on('baselayerchange', e => { if (baseAuto) return; st.layer = e.name; autoFrom = null; save(); });
+map.on('baselayerchange', e => { if (baseAuto || e.name === EQN) return; st.layer = e.name; autoFrom = null; save(); });
 /* swisstopo-Karten sind ausserhalb der Schweiz leer: liegt die Kartenmitte im Ausland, vorübergehend auf die Strassenkarte wechseln
    (die eigene Wahl bleibt gespeichert und kommt zurück, sobald die Karte wieder über der Schweiz ist) */
 let baseAuto = false, autoFrom = null;
@@ -691,6 +753,7 @@ const SWISSBASE = ['Landeskarte', 'Landeskarte grau', 'Luftbild'];
 const curBase = () => Object.keys(BASE).find(k => map.hasLayer(BASE[k]));
 function setBase(n) { const c = curBase(); if (c === n) return; baseAuto = true; if (c) map.removeLayer(BASE[c]); BASE[n].addTo(map); baseAuto = false; }
 function checkBase() {
+  if (EQ.on) return;
   const b = map.getBounds(), c = map.getCenter();
   const out = !inCH(c.lat, c.lng) && ![b.getNorthWest(), b.getNorthEast(), b.getSouthWest(), b.getSouthEast()].some(p => inCH(p.lat, p.lng)) || (!inCH(c.lat, c.lng) && map.getZoom() >= 12);
   const k = curBase();
@@ -702,6 +765,172 @@ const SearchCtl = L.Control.extend({options:{position:'topleft'}, onAdd() {
   const d = L.DomUtil.create('div', 'msearch'); d.innerHTML = '<input type="text" data-ac data-ac-go placeholder="Ort auf der Karte suchen" aria-label="Ort auf der Karte suchen" autocomplete="off">';
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d); return d; }});
 map.addControl(new SearchCtl());
+
+/* ---------- Weltkarte flächentreu (Equal Earth) ----------
+   Die Kacheln oben sind Web-Mercator: winkeltreu (gut zum Navigieren), aber Länder weit im Norden wirken viel zu gross.
+   Diese Ansicht zeigt die ganze Welt flächentreu: d3-geo zeichnet Ländergrenzen von Natural Earth (1:110 Mio., Paket world-atlas)
+   in der Equal-Earth-Projektion auf ein Canvas über der Karte, dazu die Linien und Punkte, die gerade auf der Karte sind.
+   Ziehen, Mausrad, zwei Finger, Doppeltippen und +/− zoomen; ab 6-fach (oder «Zur Karte») geht es zurück zur vorherigen Karte
+   an derselben Stelle. Antippen eines Landes zeigt Name und Fläche. Bibliotheken und Daten werden erst beim ersten Öffnen geladen.
+   Die Wahl wird nicht gespeichert: beim Neuladen kommt die normale Karte. */
+const EQ_MAX = 6, EQ_ISO = '242:FJ,834:TZ,732:EH,124:CA,840:US,398:KZ,860:UZ,598:PG,360:ID,32:AR,152:CL,180:CD,706:SO,404:KE,729:SD,148:TD,332:HT,214:DO,643:RU,44:BS,238:FK,578:NO,304:GL,260:TF,626:TL,710:ZA,426:LS,484:MX,858:UY,76:BR,68:BO,604:PE,170:CO,591:PA,188:CR,558:NI,340:HN,222:SV,320:GT,84:BZ,862:VE,328:GY,740:SR,250:FR,218:EC,630:PR,388:JM,192:CU,716:ZW,72:BW,516:NA,686:SN,466:ML,478:MR,204:BJ,562:NE,566:NG,120:CM,768:TG,288:GH,384:CI,324:GN,624:GW,430:LR,694:SL,854:BF,140:CF,178:CG,266:GA,226:GQ,894:ZM,454:MW,508:MZ,748:SZ,24:AO,108:BI,376:IL,422:LB,450:MG,275:PS,270:GM,788:TN,12:DZ,400:JO,784:AE,634:QA,414:KW,368:IQ,512:OM,548:VU,116:KH,764:TH,418:LA,104:MM,704:VN,408:KP,410:KR,496:MN,356:IN,50:BD,64:BT,524:NP,586:PK,4:AF,762:TJ,417:KG,795:TM,364:IR,760:SY,51:AM,752:SE,112:BY,804:UA,616:PL,40:AT,348:HU,498:MD,642:RO,440:LT,428:LV,233:EE,276:DE,100:BG,300:GR,792:TR,8:AL,191:HR,756:CH,442:LU,56:BE,528:NL,620:PT,724:ES,372:IE,540:NC,90:SB,554:NZ,36:AU,144:LK,156:CN,158:TW,380:IT,208:DK,826:GB,352:IS,31:AZ,268:GE,608:PH,458:MY,96:BN,705:SI,246:FI,703:SK,203:CZ,232:ER,392:JP,600:PY,887:YE,682:SA,10:AQ,196:CY,504:MA,818:EG,434:LY,231:ET,262:DJ,800:UG,646:RW,70:BA,807:MK,688:RS,499:ME,780:TT,728:SS';
+const eqISO = Object.fromEntries(EQ_ISO.split(',').map(x => x.split(':')));
+const eqDN = (() => { try { return new Intl.DisplayNames(['de-CH', 'de'], {type:'region'}); } catch(e) { return null; } })();
+const eqName = f => { const a = f.id != null ? eqISO[+f.id] : f.properties.name === 'Kosovo' ? 'XK' : null;
+  try { if (a && eqDN) return eqDN.of(a); } catch(e) {}
+  return {'N. Cyprus':'Nordzypern'}[f.properties.name] || f.properties.name; };
+function eqScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src)); document.head.appendChild(s); }); }
+function eqLoad() {
+  return EQ.ready = EQ.ready || (async () => {
+    const J = 'https://cdn.jsdelivr.net/npm/';
+    const [, , topo] = await Promise.all([
+      window.d3 && d3.geoEqualEarth ? 0 : eqScript(J + 'd3-array@3/dist/d3-array.min.js').then(() => eqScript(J + 'd3-geo@3/dist/d3-geo.min.js')),
+      window.topojson ? 0 : eqScript(J + 'topojson-client@3/dist/topojson-client.min.js'),
+      fetch(J + 'world-atlas@2/countries-110m.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    ]);
+    EQ.feats = topojson.feature(topo, topo.objects.countries).features;
+    EQ.mesh = topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+    EQ.feats.forEach(f => { f.nm = eqName(f); f.km2 = d3.geoArea(f) * 6371.0088 ** 2; });
+  })().catch(e => { EQ.ready = null; throw e; });
+}
+function eqBuild() {
+  const b = EQ.box = L.DomUtil.create('div', 'eqe', map.getContainer());
+  b.innerHTML = `<canvas aria-label="Weltkarte in flächentreuer Projektion (Equal Earth)" role="img"></canvas>
+    <div class="eqmsg" id="eqmsg"></div>
+    <div class="eqtip" id="eqtip" hidden></div>
+    <div class="eqbtns"><button type="button" data-eq="in" aria-label="Hineinzoomen">+</button><button type="button" data-eq="out" aria-label="Herauszoomen">−</button><button type="button" data-eq="back" class="eqback">Zur Karte</button></div>
+    <div class="eqsrc">Equal-Earth-Projektion · flächentreu · Grenzen © Natural Earth</div>`;
+  EQ.cv = b.querySelector('canvas');
+  L.DomEvent.disableClickPropagation(b); L.DomEvent.disableScrollPropagation(b);
+  ['pointerdown', 'touchstart', 'mousedown', 'dblclick', 'wheel', 'contextmenu'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
+  b.querySelector('.eqbtns').addEventListener('click', e => {
+    const a = e.target.closest('[data-eq]'); if (!a) return; const r = EQ.cv.getBoundingClientRect();
+    if (a.dataset.eq === 'back') eqExit(); else eqZoom(a.dataset.eq === 'in' ? 2 : .5, r.width / 2, r.height / 2);
+  });
+  const cv = EQ.cv, pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let moved = 0, pinch = 0, lastTap = 0;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); EQ.ptr.set(e.pointerId, pos(e)); moved = 0;
+    if (EQ.ptr.size === 2) { const [a, c] = [...EQ.ptr.values()]; pinch = Math.hypot(a[0] - c[0], a[1] - c[1]); } });
+  cv.addEventListener('pointermove', e => {
+    if (!EQ.ptr.has(e.pointerId)) { if (e.pointerType === 'mouse') eqHover(pos(e), false); return; }
+    const p = pos(e), o = EQ.ptr.get(e.pointerId); EQ.ptr.set(e.pointerId, p);
+    if (EQ.ptr.size === 1) { EQ.v.x += p[0] - o[0]; EQ.v.y += p[1] - o[1]; moved += Math.abs(p[0] - o[0]) + Math.abs(p[1] - o[1]); eqClamp(); eqDraw(); }
+    else if (EQ.ptr.size === 2) { const [a, c] = [...EQ.ptr.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]); moved += 99;
+      if (pinch) eqZoom(d / pinch, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2); pinch = d; }
+  });
+  const up = e => { const p = pos(e); EQ.ptr.delete(e.pointerId); pinch = 0;
+    if (moved < 6 && e.type === 'pointerup') { const t = Date.now(); if (t - lastTap < 320) { eqZoom(2, p[0], p[1]); lastTap = 0; } else { lastTap = t; eqHover(p, true); } } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !EQ.ptr.size) eqHover(null, false); });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); eqZoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0022)), p[0], p[1]); }, {passive:false});
+  new ResizeObserver(() => EQ.on && eqDraw()).observe(b);
+}
+function eqProj() {
+  const r = EQ.cv.getBoundingClientRect(), pad = 12;
+  return {w:r.width, h:r.height, p:d3.geoEqualEarth().fitExtent([[pad, pad + 4], [r.width - pad, r.height - pad - 22]], {type:'Sphere'})};
+}
+function eqClamp() { // die Welt nicht ganz aus dem Bild schieben
+  if (!EQ.feats) return;
+  const {w, h} = eqProj(), v = EQ.v;
+  v.k = Math.max(1, v.k);
+  v.x = Math.min(w * .6, Math.max(w * .4 - w * v.k, v.x)); v.y = Math.min(h * .6, Math.max(h * .4 - h * v.k, v.y));
+  if (v.k === 1) { v.x = 0; v.y = 0; }
+}
+function eqZoom(f, cx, cy) {
+  if (!EQ.feats) return;
+  const v = EQ.v, k = Math.min(EQ_MAX * 1.02, Math.max(1, v.k * f)); f = k / v.k;
+  v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; v.k = k; eqClamp(); eqDraw();
+  if (v.k >= EQ_MAX) eqExit();
+}
+const eqCol = (() => { const el = document.createElement('i'); el.style.display = 'none'; document.body.appendChild(el);
+  return css => { el.style.color = css; return getComputedStyle(el).color; }; })();
+function eqLines() { // was gerade auf der Leaflet-Karte liegt: Linien (ohne weisse Ränder) und Punkte
+  const lines = [], pts = [];
+  map.eachLayer(l => {
+    if (l instanceof L.Polyline && !(l instanceof L.Polygon)) {
+      const c = l.options.color || '#00463c'; if (/^(#fff(fff)?|white)$/i.test(c)) return;
+      const ll = l.getLatLngs(), segs = Array.isArray(ll[0]) ? ll : [ll];
+      segs.forEach(sg => sg.length > 1 && lines.push({c, dash:!!l.options.dashArray, g:sg.map(p => [p.lng, p.lat])}));
+    } else if (l instanceof L.Marker && l.options.icon && /class="pin/.test(l.options.icon.options.html || '')) {
+      const m = /--c:([^;"]+)/.exec(l.options.icon.options.html); const p = l.getLatLng(); pts.push({c:m ? m[1] : '#00463c', g:[p.lng, p.lat]});
+    }
+  });
+  return {lines, pts};
+}
+function eqDraw() {
+  if (!EQ.on || !EQ.feats) return;
+  cancelAnimationFrame(EQ.raf);
+  EQ.raf = requestAnimationFrame(() => {
+    const {w, h, p} = eqProj(), cv = EQ.cv, dpr = Math.min(2, window.devicePixelRatio || 1), v = EQ.v;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const x = cv.getContext('2d'), path = d3.geoPath(p, x), lw = 1 / v.k;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = eqCol('var(--bg)'); x.fillRect(0, 0, cv.width, cv.height);
+    x.setTransform(dpr * v.k, 0, 0, dpr * v.k, dpr * v.x, dpr * v.y);
+    x.beginPath(); path({type:'Sphere'}); x.fillStyle = eqCol('color-mix(in srgb, #2563eb 9%, var(--card))'); x.fill();
+    x.beginPath(); path(d3.geoGraticule10()); x.strokeStyle = eqCol('color-mix(in srgb, var(--mut) 18%, transparent)'); x.lineWidth = .6 * lw; x.stroke();
+    x.beginPath(); EQ.feats.forEach(f => path(f)); x.fillStyle = eqCol('var(--card)'); x.fill();
+    if (EQ.sel) { x.beginPath(); path(EQ.sel); x.fillStyle = eqCol('color-mix(in srgb, var(--acc2) 22%, var(--card))'); x.fill(); }
+    x.beginPath(); path(EQ.mesh); x.strokeStyle = eqCol('color-mix(in srgb, var(--mut) 55%, var(--card))'); x.lineWidth = .6 * lw; x.stroke();
+    x.beginPath(); path({type:'Sphere'}); x.strokeStyle = eqCol('var(--line)'); x.lineWidth = 1.2 * lw; x.stroke();
+    const {lines, pts} = eqLines();
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    lines.forEach(l => { x.beginPath(); path({type:'LineString', coordinates:l.g}); x.setLineDash(l.dash ? [1 * lw, 5 * lw] : []);
+      x.strokeStyle = '#fff'; x.lineWidth = 6 * lw; x.stroke(); x.strokeStyle = l.c; x.lineWidth = 3.5 * lw; x.stroke(); });
+    x.setLineDash([]);
+    // Punkte und ein Ring um die Route, damit man sie auf der Weltkarte findet
+    const all = [...lines.flatMap(l => [l.g[0], l.g[l.g.length - 1]]), ...pts.map(q => q.g)];
+    if (all.length) {
+      const xy = all.map(g => p(g)).filter(Boolean), cxm = xy.reduce((a, q) => a + q[0], 0) / xy.length, cym = xy.reduce((a, q) => a + q[1], 0) / xy.length;
+      const rad = Math.max(...xy.map(q => Math.hypot(q[0] - cxm, q[1] - cym)));
+      if (rad * v.k < 14) { x.beginPath(); x.arc(cxm, cym, 14 * lw, 0, 2 * Math.PI); x.strokeStyle = eqCol('var(--acc2)'); x.lineWidth = 2.5 * lw; x.stroke(); }
+    } else { // keine Route: zeigen, wo die Karte vorher war
+      const q = p([map.getCenter().lng, map.getCenter().lat]);
+      if (q) { x.beginPath(); x.arc(q[0], q[1], 9 * lw, 0, 2 * Math.PI); x.strokeStyle = eqCol('var(--acc2)'); x.lineWidth = 2.5 * lw; x.stroke(); }
+    }
+    pts.forEach(q => { const s = p(q.g); if (!s) return; x.beginPath(); x.arc(s[0], s[1], 5 * lw, 0, 2 * Math.PI); x.fillStyle = q.c; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2 * lw; x.stroke(); });
+  });
+}
+function eqHover(pt, tap) { // Maus darüber: Land hervorheben; Antippen: Land festhalten, nochmals antippen: loslassen
+  const tip = $('#eqtip'); let f = null;
+  if (pt && EQ.feats) { const {p} = eqProj(), v = EQ.v, g = p.invert([(pt[0] - v.x) / v.k, (pt[1] - v.y) / v.k]); f = g && EQ.feats.find(x => d3.geoContains(x, g)) || null; }
+  if (tap) EQ.pinF = f && f !== EQ.pinF ? f : null;
+  else if (EQ.pinF) return;
+  const sel = tap ? EQ.pinF : f;
+  if (sel !== EQ.sel) { EQ.sel = sel; eqDraw(); }
+  if (!sel) { tip.hidden = true; return; }
+  const a = sel.km2, fl = a >= 1e6 ? (a / 1e6).toLocaleString('de-CH', {maximumFractionDigits:1}) + ' Mio. km²' : Math.round(a).toLocaleString('de-CH') + ' km²';
+  const rel = a / 41285; // Fläche der Schweiz
+  tip.innerHTML = `<b>${esc(sel.nm)}</b><span>${fl} · ${rel >= 1.5 ? Math.round(rel).toLocaleString('de-CH') + '× die Schweiz' : rel >= .67 ? 'etwa so gross wie die Schweiz' : 'kleiner als die Schweiz'}</span>`;
+  tip.hidden = false;
+  const r = EQ.box.getBoundingClientRect(), tw = tip.offsetWidth;
+  tip.style.left = Math.max(8, Math.min(r.width - tw - 8, pt[0] - tw / 2)) + 'px'; tip.style.top = Math.max(8, pt[1] - 64) + 'px';
+}
+async function eqOpen() {
+  EQ.on = true; document.body.classList.add('eqon');
+  EQ.prev = st.layer && BASE[st.layer] && st.layer !== EQN ? st.layer : 'Landeskarte';
+  if (!EQ.box) eqBuild();
+  EQ.box.hidden = false; EQ.v = {k:1, x:0, y:0}; EQ.sel = null; EQ.pinF = null; $('#eqtip').hidden = true;
+  const m = $('#eqmsg'); m.textContent = 'Lade Weltkarte…'; m.hidden = false;
+  try { await eqLoad(); m.hidden = true; eqDraw(); }
+  catch(e) { m.textContent = 'Weltkarte gerade nicht erreichbar (' + (e.message || 'keine Verbindung') + '). «Zur Karte» führt zurück.'; }
+}
+function eqClose() {
+  EQ.on = false; document.body.classList.remove('eqon'); if (EQ.box) EQ.box.hidden = true; EQ.ptr.clear();
+  setTimeout(() => { map.invalidateSize(); checkBase(); }, 0);
+}
+function eqExit() { // zurück zur vorherigen Karte, an der Stelle, die gerade in der Mitte der Weltkarte liegt
+  if (!EQ.on) return;
+  let c = null, z = null;
+  if (EQ.feats && EQ.v.k > 1.05) {
+    const {w, h, p} = eqProj(), v = EQ.v, g = p.invert([(w / 2 - v.x) / v.k, (h / 2 - v.y) / v.k]);
+    const pw = p([180, 0])[0] - p([-180, 0])[0];
+    if (g && isFinite(g[0])) { c = [g[1], g[0]]; z = Math.max(3, Math.min(9, Math.round(Math.log2(v.k * pw / 256) + 1))); }
+  }
+  map.removeLayer(EQ.lg); (BASE[EQ.prev] || swiss).addTo(map);
+  if (c) map.setView(c, z);
+}
+EQ.lg.on('add', eqOpen); EQ.lg.on('remove', eqClose);
+map.on('layeradd layerremove', e => { if (EQ.on && e.layer !== EQ.lg) eqDraw(); });
 /* ---------- Live-Standort auf der Karte ----------
    Knopf unten rechts: 1× tippen = Punkt zeigen und Karte folgt; Karte verschieben = Folgen aus (Punkt bleibt);
    nochmals tippen = wieder hinfahren und folgen; tippen während «folgt» = ausschalten.
@@ -1965,7 +2194,6 @@ $('#out').addEventListener('click', async e => {
 /* ---------- Touren ---------- */
 const SPORTS = {
   velo:   {n:'Velo', k:'velo', br:['trekking'], vb:'Hybrid', c:'#15803d', gm:'bicycling'},
-  ruhig:  {n:'Velo ruhig', k:'velo', br:['safety', 'trekking'], vb:'Hybrid', roads:.1, c:'#0f766e', gm:'bicycling'},
   renn:   {n:'Rennvelo', k:'renn', br:['fastbike'], vb:'Road', c:'#b91c1c', gm:'bicycling'},
   ebike:  {n:'E-Bike 25', k:'ebike25', br:['trekking'], vb:'Hybrid', c:'#0e7490', gm:'bicycling'},
   mtb:    {n:'Mountainbike', k:'mtb', br:['mtb-zossebart', 'trekking'], vb:'Mountain', c:'#9a3412', gm:'bicycling'},
@@ -2743,21 +2971,21 @@ function rSorted(l) {
     coll:(a, b) => (!a.coll - !b.coll) || (a.coll || '').localeCompare(b.coll || '', 'de') || byName(a, b)}[k] || (() => 0);
   return [...l].sort((a, b) => f(a, b) || (b.created || 0) - (a.created || 0));
 }
-const segBtns = (id, list, cur, attr) => { $(id).innerHTML = list.map(([k, n]) => `<button type="button" data-${attr}="${esc(k)}" aria-pressed="${cur === k}">${esc(n)}</button>`).join(''); };
+const selOpts = (id, list, cur) => { $(id).innerHTML = list.map(([k, n]) => `<option value="${esc(k)}" ${cur === k ? 'selected' : ''}>${esc(n)}</option>`).join(''); };
 function renderRoutes() {
   const all = loadR(), q = norm($('#rq').value || '');
   const cl = colls(); if (rFilter && !cl.includes(rFilter)) rFilter = '';
-  $('#rcoll').innerHTML = ['', ...cl].map(c => `<label class="chip" style="--c:#00463c"><input type="radio" name="rcoll" value="${esc(c)}" ${rFilter === c ? 'checked' : ''}><span>${c ? esc(c) : 'Alle'}</span></label>`).join('') + (cl.length ? '' : '<span class="hint">Noch keine Sammlungen – beim Speichern eine Sammlung angeben.</span>');
+  selOpts('#rcoll', [['', cl.length ? 'Alle' : 'Alle (noch keine)'], ...cl.map(c => [c, c])], rFilter);
   const F = st.rf, tours = all.filter(x => x.type === 't');
   const sps = Object.keys(SPORTS).filter(k => tours.some(x => rSport(x) === k));
   if (F.sp && !sps.includes(F.sp)) F.sp = '';
-  segBtns('#rtyp', RTYP, F.typ, 'rtyp');
+  selOpts('#rtyp', RTYP, F.typ);
   $('#rsport-f').hidden = !sps.length || F.typ === 'u';
-  segBtns('#rsport', [['', 'Alle'], ...sps.map(k => [k, SPORTS[k].n])], F.sp, 'rsp');
-  segBtns('#rlen', RLEN, F.len, 'rlen');
+  selOpts('#rsport', [['', 'Alle'], ...sps.map(k => [k, SPORTS[k].n])], F.sp);
+  selOpts('#rlen', RLEN, F.len);
   $('#rdiff-f').hidden = !tours.some(rDiff) || F.typ === 'u';
-  segBtns('#rdiff', RDIF, F.dif, 'rdif');
-  segBtns('#rsort', Object.entries(RSORT), st.rsort, 'rsort');
+  selOpts('#rdiff', RDIF, F.dif);
+  selOpts('#rsort', Object.entries(RSORT), st.rsort);
   const LN = RLEN.find(x => x[0] === F.len) || RLEN[0];
   const l = rSorted(all.filter(x => (!rFilter || x.coll === rFilter) && (!q || norm(x.name + ' ' + (x.coll || '') + ' ' + (x.sum?.txt || '')).includes(q))
     && (!F.typ || (x.type === 't' ? 't' : 'u') === F.typ)
@@ -2780,19 +3008,22 @@ function renderRoutes() {
   }).join('');
 }
 $('#rq').addEventListener('input', renderRoutes);
-$('#rcoll').addEventListener('change', e => { if (e.target.name === 'rcoll') { rFilter = e.target.value; renderRoutes(); } });
-document.querySelector('.pf[data-p="routen"]').addEventListener('click', e => {
-  const b = e.target.closest('[data-rtyp],[data-rsp],[data-rlen],[data-rdif],[data-rsort]'); if (!b) return;
-  const D = b.dataset;
-  if (D.rtyp != null) { st.rf.typ = D.rtyp; if (D.rtyp === 'u') { st.rf.sp = ''; st.rf.dif = ''; } }
-  if (D.rsp != null) { st.rf.sp = D.rsp; if (D.rsp) st.rf.typ = 't'; }
-  if (D.rlen != null) st.rf.len = D.rlen;
-  if (D.rdif != null) { st.rf.dif = D.rdif; if (D.rdif) st.rf.typ = 't'; }
-  if (D.rsort != null) st.rsort = D.rsort;
+$('#rfil').addEventListener('change', e => {
+  const v = e.target.value;
+  switch (e.target.id) {
+    case 'rcoll': rFilter = v; break;
+    case 'rtyp': st.rf.typ = v; if (v === 'u') { st.rf.sp = ''; st.rf.dif = ''; } break;
+    case 'rsport': st.rf.sp = v; if (v) st.rf.typ = 't'; break;
+    case 'rlen': st.rf.len = v; break;
+    case 'rdiff': st.rf.dif = v; if (v) st.rf.typ = 't'; break;
+    case 'rsort': st.rsort = v; break;
+    default: return;
+  }
   save(); renderRoutes();
 });
 $('#rlist').addEventListener('click', e => { if (e.target.id === 'rreset') { st.rf = {typ:'', sp:'', len:'', dif:''}; rFilter = ''; $('#rq').value = ''; save(); renderRoutes(); } });
 function applyLink(o) {
+  if (o.s === 'ruhig') o.s = 'velo'; // alte Links mit «Velo ruhig»
   if (o.p === 't' && o.g) { // geladene GPX-Tour mit eigener Linie
     if (SPORTS[o.s]) { st.tsport = o.s; save(); renderTourForm(); }
     go('touren'); gpxTour(decode6(o.g), null, o.n || 'GPX-Tour');
@@ -2804,7 +3035,7 @@ function applyLink(o) {
     Object.assign(st, {from:o.f || '', to:o.t || '', mid:(o.m || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x), legs:o.l || ['velo'], tab:o.tab || 'man'});
     if (o.on) st.on = Object.assign({}, st.on, o.on, {fuss:true}); if (o.c != null) st.carry = o.c;
     if (st.legs.length !== st.mid.length + 1) { st.mid = []; st.legs = [st.legs[0] || 'velo']; }
-    save(); $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry;
+    save(); $('#from').value = st.from; $('#to').value = st.to; $('#when').value = nowLocal(); $('#carry').checked = st.carry; modeSum();
     document.querySelectorAll('#modes input').forEach(i => { i.checked = !!st.on[i.dataset.m]; });
     renderManual(); setTab(st.tab); go('unterwegs'); $('#frm').requestSubmit();
   }
@@ -2998,6 +3229,7 @@ function navTour() {
   navStart([{kind:'own', mode:s.k, prof:s.vt === 'pedestrian' ? 'foot' : 'bike', geo:[...T.r.geo], to:T.round ? 'Start (Rundtour)' : T.B.name, v, c:s.c, n:s.n, tour:true}], T.name, null);
 }
 function navStart(segs, title, eta) {
+  if (EQ.on) eqExit();
   NAV.segs = segs.map(navPrep); NAV.title = title; NAV.eta = eta; NAV.k = 0; NAV.s = 0; NAV.off = 0; NAV.said = {}; NAV.on = true; NAV.lastFix = null;
   document.body.classList.add('navon'); $('#navtop').hidden = false; $('#navbot').hidden = false;
   $('#navsnd').setAttribute('aria-pressed', navSnd() ? 'true' : 'false'); $('#navsnd').textContent = navSnd() ? '🔊' : '🔇';
