@@ -489,7 +489,7 @@ input[type=email],input[type=password]{width:100%;min-height:44px;padding:8px 11
 <section class="res">
   <div id="busy" hidden><div class="busy"><span class="spin"></span><span id="btxt">Berechne…</span></div><div class="bar" id="bar"><i></i></div></div>
   <div id="status" role="status"></div>
-  <div class="pr" data-p="unterwegs"><div id="out"><div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div></div>
+  <div class="pr" data-p="unterwegs"><div id="out"><div class="empty tip t-mode">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div></div></div>
   <div class="pr" data-p="touren" hidden><div id="tout"><div class="empty">Plane eine Tour: Start wählen, Rundtour oder Ziel, Wegpunkte auf der Karte setzen und Sportart wählen.</div></div></div>
   <div class="pr" data-p="routen" hidden><div id="rlist"></div></div>
   <p class="note">Fahrplan: transport.opendata.ch · Velo-/Fuss-/Autorouten: OpenStreetMap (OSRM, Valhalla, BRouter) · P+R-Anlagen: SBB P+Rail (opentransportdata.swiss) · Adressen und Höhen: swisstopo, ausserhalb der Schweiz Photon (OpenStreetMap) und Open-Meteo (Copernicus) · Karte © swisstopo / © OpenStreetMap-Mitwirkende, CyclOSM, OpenTopoMap, Esri · Velorouten © ASTRA / SchweizMobil, waymarkedtrails.org. Velo-, Trotti- und Taxizeiten sowie Taxipreise (≈ CHF 6.80 + 3.80/km) sind Schätzungen.</p>
@@ -605,7 +605,7 @@ $('#clear').addEventListener('click', () => {
   st.from = ''; st.to = ''; st.mid = []; st.legs = [st.legs[0] || 'velo']; lastPts = null;
   for (const k of ['from', 'to']) { $('#' + k).value = ''; $(`#${k}-r`).textContent = ''; }
   plans = []; cur = -1; open = -1; focus = false; layer.clearLayers();
-  $('#out').innerHTML = '<div class="empty">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div>';
+  $('#out').innerHTML = '<div class="empty tip t-mode">Tipp: Auf die Karte klicken, um einen Punkt als Start, Ziel, Zwischenhalt oder Wegpunkt zu setzen.</div>';
   status(''); $('#when').value = nowLocal(); save(); renderManual(); $('#from').focus();
 });
 $('#now').addEventListener('click', () => { $('#when').value = nowLocal(); });
