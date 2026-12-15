@@ -187,10 +187,17 @@ body.i-hd .t-hd,body.i-mode .t-mode,body.i-rg .t-rg,body.i-days .t-days,body.i-t
 .rfil select{font-weight:400;color:var(--ink)}
 @media(min-width:901px) and (max-width:1100px){.rfil{grid-template-columns:1fr 1fr}}
 .pt{display:grid;grid-template-columns:30px minmax(0,1fr) 44px;gap:8px;align-items:center}
-.pt.fix{grid-template-columns:30px minmax(0,1fr)}
+.pt.fix{grid-template-columns:30px minmax(0,1fr) 40px}
 .pt .nm{padding:9px 0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
-.pt.mp{grid-template-columns:30px minmax(0,1fr) 44px}
+.pt.mp{grid-template-columns:30px minmax(0,1fr) 44px 40px}
+#manual{position:relative}
+.grip{width:40px;height:44px;padding:0;border:0;border-radius:9px;background:none;color:var(--mut);cursor:grab;touch-action:none;display:grid;place-items:center}
+.grip:hover{background:var(--bg);color:var(--ink)}
+.pt.drag{position:relative;z-index:5;background:var(--card);border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.22);outline:1px solid var(--line)}
+.dropline{position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--acc2);pointer-events:none;z-index:4}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.addmid{margin:-4px 0 10px}
 .pto{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pto select{width:auto;min-height:38px;padding:4px 8px;font-size:14px}
 .stay{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
@@ -248,6 +255,7 @@ body.i-hd .t-hd,body.i-mode .t-mode,body.i-rg .t-rg,body.i-days .t-days,body.i-t
     <button type="button" class="ic loc" id="loc" aria-label="Mein Standort als Start" title="Mein Standort"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button type="button" class="ic neu" id="clear" aria-label="Alles löschen für eine neue Eingabe" title="Alles löschen">Neu</button>
   </div>
+  <div class="addmid"><button type="button" class="add sm" id="addmid">+ Zwischenziel</button></div>
   <div class="row f">
     <div class="f ac" style="margin:0"><label for="to">Nach</label><input type="text" id="to" data-ac placeholder="Ort, Adresse, Haltestelle oder Koordinaten"><div class="rs" id="to-r"></div></div>
     <button type="button" class="ic" id="swap" aria-label="Von und Nach tauschen" title="Tauschen">⇅</button>
@@ -658,10 +666,10 @@ function renderManual() {
   const h = ['<p class="hint tip t-mode"><b>Zwischenhalt</b>: Halt mit Aufenthalt, hier kannst du auch das Gefährt wechseln. <b>Wegpunkt</b>: Die Strecke führt nur hindurch, ohne Puffer. Beides kannst du auch per Klick auf die Karte setzen.</p>'];
   for (let i = 0; i < n; i++) {
     const last = i === n - 1;
-    if (i === 0 || last) h.push(`<div class="pt fix"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(i === 0 ? (st.from || 'Start') : (st.to || 'Ziel'))}</span></div>`);
+    if (i === 0 || last) h.push(`<div class="pt fix" data-pi="${i}"><span class="dot">${i === 0 ? 'A' : 'B'}</span><span class="nm">${esc(i === 0 ? (st.from || 'Start') : (st.to || 'Ziel'))}</span><button type="button" class="grip" data-grip="${i}" aria-label="${GL(i, n)} verschieben (ziehen oder Pfeiltasten)" title="Ziehen zum Verschieben"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.7"/><circle cx="9" cy="4" r="1.7"/><circle cx="3" cy="10" r="1.7"/><circle cx="9" cy="10" r="1.7"/><circle cx="3" cy="16" r="1.7"/><circle cx="9" cy="16" r="1.7"/></g></svg></button></div>`);
     else {
       const m = st.mid[i-1], w = m.t === 'weg';
-      h.push(`<div class="pt mp${w ? ' weg' : ''}"><span class="dot">${w ? '•' : i}</span><input type="text" data-ac data-mi="${i-1}" value="${esc(m.q)}" placeholder="${w ? 'Wegpunkt' : 'Zwischenhalt'}: Ort, Haltestelle, Koordinaten" aria-label="Punkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Punkt entfernen">×</button>
+      h.push(`<div class="pt mp${w ? ' weg' : ''}" data-pi="${i}"><span class="dot">${w ? '•' : i}</span><input type="text" data-ac data-mi="${i-1}" value="${esc(m.q)}" placeholder="${w ? 'Wegpunkt' : 'Zwischenhalt'}: Ort, Haltestelle, Koordinaten" aria-label="Punkt ${i}"><button type="button" class="ic" data-del="${i-1}" aria-label="Punkt entfernen">×</button><button type="button" class="grip" data-grip="${i}" aria-label="${GL(i, n)} verschieben (ziehen oder Pfeiltasten)" title="Ziehen zum Verschieben"><svg viewBox="0 0 12 20" width="12" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="3" cy="4" r="1.7"/><circle cx="9" cy="4" r="1.7"/><circle cx="3" cy="10" r="1.7"/><circle cx="9" cy="10" r="1.7"/><circle cx="3" cy="16" r="1.7"/><circle cx="9" cy="16" r="1.7"/></g></svg></button>
         <div class="pto"><select data-mt="${i-1}" aria-label="Art des Punkts"><option value="halt" ${w ? '' : 'selected'}>Zwischenhalt</option><option value="weg" ${w ? 'selected' : ''}>Wegpunkt (ohne Puffer)</option></select>
         ${w ? '' : `<label class="stay">Aufenthalt <input type="number" min="0" step="5" data-ms="${i-1}" value="${m.stay || 0}"> min</label>`}</div></div>`);
     }
@@ -687,6 +695,70 @@ $('#manual').addEventListener('click', e => {
   else return;
   save(); renderManual();
   if (a != null) $(`[data-mi="${a}"]`)?.focus();
+});
+
+/* Start, Ziel und Zwischenhalte verschieben (ziehen am Griff oder Pfeiltasten). Die Gefährte bleiben bei ihrer Etappe (1., 2. …). */
+function GL(i, n) { return i === 0 ? 'Start' : i === n - 1 ? 'Ziel' : `Punkt ${i}`; }
+function movePt(i, j) {
+  const n = st.mid.length + 2;
+  if (i === j || j < 0 || j >= n) return false;
+  const P = [{q:st.from, t:'halt', stay:0}, ...st.mid.map(m => ({...m})), {q:st.to, t:'halt', stay:0}];
+  P.splice(j, 0, ...P.splice(i, 1));
+  if (lastPts && lastPts.length === n) lastPts.splice(j, 0, ...lastPts.splice(i, 1)); else lastPts = null;
+  st.from = P[0].q; st.to = P[n-1].q;
+  st.mid = P.slice(1, -1).map(m => ({q:m.q, t:m.t || 'halt', stay:m.t === 'weg' ? 0 : (m.stay || 0)}));
+  $('#from').value = st.from; $('#to').value = st.to; $('#from-r').textContent = ''; $('#to-r').textContent = '';
+  save(); renderManual();
+  status(`${j === 0 ? 'Neuer Start' : j === n - 1 ? 'Neues Ziel' : `Jetzt Punkt ${j}`}: ${P[j].q || '(leer)'} – «Route berechnen» rechnet neu.`);
+  return true;
+}
+const scrollBox = el => { for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) { const o = getComputedStyle(e).overflowY; if ((o === 'auto' || o === 'scroll') && e.scrollHeight > e.clientHeight) return e; } return document.scrollingElement; };
+$('#manual').addEventListener('keydown', e => {
+  const g = e.target.closest?.('[data-grip]'); if (!g) return;
+  const i = +g.dataset.grip, j = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : null;
+  if (j == null) return;
+  e.preventDefault();
+  if (movePt(i, j)) $(`#manual [data-grip="${j}"]`)?.focus();
+});
+$('#manual').addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g || e.button !== 0) return;
+  e.preventDefault();
+  const box = $('#manual'), row = g.closest('.pt'), i = +g.dataset.grip;
+  const top0 = () => box.getBoundingClientRect().top;
+  const others = [...box.querySelectorAll('.pt')].filter(r => r !== row).map(r => { const b = r.getBoundingClientRect(), t = top0(); return {top:b.top - t, bot:b.bottom - t}; });
+  const start = e.clientY - top0(), sc = scrollBox(box);
+  const line = document.createElement('div'); line.className = 'dropline'; line.hidden = true; box.append(line);
+  let y = e.clientY, j = i, moved = false, tick = null;
+  const upd = () => {
+    const rel = y - top0();
+    if (Math.abs(rel - start) > 4) moved = true;
+    if (!moved) return;
+    row.classList.add('drag'); document.body.classList.add('dragging');
+    row.style.transform = `translateY(${rel - start}px)`;
+    j = others.filter(o => (o.top + o.bot) / 2 < rel).length;
+    line.hidden = j === i;
+    line.style.top = (j < others.length ? others[j].top - 6 : others[others.length-1].bot + 3) + 'px';
+  };
+  const edge = () => { const h = innerHeight, d = y < 80 ? -12 : y > h - (innerWidth <= 700 ? 120 : 70) ? 12 : 0; if (d && moved) { sc.scrollBy(0, d); upd(); } };
+  const mv = ev => { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; upd(); };
+  const end = ok => {
+    clearInterval(tick); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); removeEventListener('keydown', esc_);
+    line.remove(); row.classList.remove('drag'); row.style.transform = ''; document.body.classList.remove('dragging');
+    if (ok && moved && j !== i) { movePt(i, j); $(`#manual [data-grip="${j}"]`)?.focus({preventScroll:true}); }
+  };
+  const up = ev => { if (ev.pointerId === e.pointerId) end(true); };
+  const cancel = ev => { if (ev.pointerId === e.pointerId) end(false); };
+  const esc_ = ev => { if (ev.key === 'Escape') end(false); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); addEventListener('keydown', esc_);
+  tick = setInterval(edge, 30);
+});
+/* Zwischenziel gleich bei der Eingabe von Von/Nach hinzufügen */
+$('#addmid').addEventListener('click', () => {
+  const at = st.mid.length;
+  st.mid.push({q:'', t:'halt', stay:0}); st.legs.splice(at + 1, 0, st.legs[at]);
+  if (lastPts) lastPts = null;
+  setTab('man'); save(); renderManual();
+  const f = $(`[data-mi="${at}"]`); if (f) { f.scrollIntoView({block:'center', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); f.focus({preventScroll:true}); }
 });
 
 /* ---------- Auto: Verbrauch ---------- */
