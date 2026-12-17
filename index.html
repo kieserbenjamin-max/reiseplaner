@@ -286,11 +286,12 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
   <div class="trow"><label class="chk" style="margin:0"><input type="checkbox" id="tround"> Rundtour – zurück zum Start</label><button type="button" class="add sm" id="trev">⇄ Richtung umkehren</button></div>
   <div class="f rgen" id="rgen"><span class="lab">Rundtour vorschlagen lassen<button type="button" class="ib" data-ib="rg" aria-expanded="false" aria-label="Info zu den Vorschlägen" title="Info"></button></span>
     <div class="rgrow"><input type="number" id="rglen" min="1" step="1" inputmode="decimal" aria-label="Länge der Rundtour"><div class="segc" id="rgunit" role="group" aria-label="Einheit"><button type="button" data-u="km">km</button><button type="button" data-u="h">Std.</button></div><button type="button" class="add sm" id="rggo">3 Vorschläge</button></div>
-    <p class="hint tip t-rg" style="margin:6px 0 0">Ab dem Start in drei Richtungen, ohne Wegpunkte. Einen Vorschlag übernehmen, dann wie gewohnt anpassen.</p></div>
+    <p class="hint tip t-rg" style="margin:6px 0 0">Ab dem Start in sechs Richtungen gerechnet, die drei besten gezeigt: Länge nahe am Wunsch, möglichst wenig doppelt befahrene Strecke, eine runde Schlaufe und drei verschiedene Richtungen. Einen Vorschlag übernehmen, dann wie gewohnt anpassen.</p></div>
   <div class="row f" id="tto-row">
     <div class="f ac" style="margin:0"><label for="tto">Ziel</label><input type="text" id="tto" data-ac placeholder="Ort, Adresse oder Koordinaten"><div class="rs" id="tto-r"></div></div>
     <span></span>
   </div>
+  <label class="chk" id="toev-row" style="margin:-6px 0 14px"><input type="checkbox" id="toev"> Mit dem ÖV zurück zum Start</label>
   <div class="f"><span class="lab">Wegpunkte<button type="button" class="ib" data-ib="tmap" aria-expanded="false" aria-label="Info zu den Wegpunkten" title="Info"></button></span><p class="hint tip t-tmap" style="margin:0">Die Tour führt durch die Wegpunkte. Tipp: Auf die Karte tippen, um Start, Ziel oder Wegpunkte zu setzen.</p><div id="tvia"></div>
     <button type="button" class="add" id="taddvia">+ Wegpunkt</button></div>
   <div class="f"><span class="lab">Mehrtagestour<button type="button" class="ib" data-ib="days" aria-expanded="false" aria-label="Info zur Mehrtagestour" title="Info"></button></span>
@@ -381,6 +382,12 @@ a.filebtn{color:inherit;text-decoration:none}
 .poipin{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid var(--c);font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .steeppin{background:#dc2626;color:#fff;border:2px solid #fff;border-radius:6px;padding:1px 5px;font:700 12px/1.2 Inter,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap}
 .rgl{display:grid;gap:8px;margin-top:10px}
+.sunl{font-size:13px;color:var(--mut);margin:8px 0 2px}
+.sunl.warn{color:var(--warn);font-weight:600}
+.hcon{display:grid;gap:6px}
+.hcon div{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px 11px;font-size:14px}
+.hcon b{display:block;font-variant-numeric:tabular-nums}
+.hcon span,.hcon small{display:block;color:var(--mut);font-size:13px}
 .rgc{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
 .rgc.on{border-color:var(--acc2)}
 .rgc i{width:14px;height:44px;border-radius:4px;background:var(--c)}
@@ -560,6 +567,7 @@ st.tfrom = st.tfrom || ''; st.tto = st.tto || ''; st.tround = st.tround !== fals
 st.tvia = (st.tvia || []).map(v => typeof v === 'string' ? {q:v, n:false} : v);
 st.tdays = Object.assign({on:false, km:60}, st.tdays || {});
 st.rg = Object.assign({len:40, u:'km'}, st.rg || {});
+st.toev = !!st.toev;
 st.tpoi = Array.isArray(st.tpoi) ? st.tpoi : ['wasser', 'essen', 'aussicht', 'rast', 'velo', 'laden'];
 st.tcolor = st.tcolor || 'sport';
 st.tcfg = Object.assign({renn:26, mtb:15, wandern:4.5, laufen:10}, st.tcfg || {});
@@ -2379,6 +2387,7 @@ let T = null, tourPts = null, hoverMk = null;
 const tsInit = () => { const d = new Date(); $('#twhen').value = `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 function renderTourForm() {
   $('#tfrom').value = st.tfrom; $('#tto').value = st.tto; $('#tround').checked = st.tround; $('#tto-row').hidden = st.tround;
+  $('#toev').checked = st.toev; $('#toev-row').hidden = st.tround;
   $('#rgen').hidden = !st.tround; $('#rglen').value = st.rg.len;
   document.querySelectorAll('#rgunit button').forEach(b => b.setAttribute('aria-pressed', b.dataset.u === st.rg.u));
   $('#tvia').innerHTML = st.tvia.map((v, i) => `<div class="via${v.n ? ' isn' : ''}"><span class="dot">${i + 1}</span><input type="text" data-ac data-tv="${i}" value="${esc(v.q)}" placeholder="Wegpunkt: Ort oder Koordinaten" aria-label="Wegpunkt ${i + 1}"><button type="button" class="ic" data-tvdel="${i}" aria-label="Wegpunkt entfernen">×</button><label class="night"><input type="checkbox" data-tn="${i}" ${v.n ? 'checked' : ''}> Übernachtung (Etappenende)</label></div>`).join('');
@@ -2387,7 +2396,8 @@ function renderTourForm() {
 }
 $('#tfrom').addEventListener('input', e => { st.tfrom = e.target.value; save(); });
 $('#tto').addEventListener('input', e => { st.tto = e.target.value; save(); });
-$('#tround').addEventListener('change', e => { st.tround = e.target.checked; $('#tto-row').hidden = st.tround; $('#rgen').hidden = !st.tround; save(); });
+$('#tround').addEventListener('change', e => { st.tround = e.target.checked; $('#tto-row').hidden = st.tround; $('#toev-row').hidden = st.tround; $('#rgen').hidden = !st.tround; save(); });
+$('#toev').addEventListener('change', e => { st.toev = e.target.checked; save(); });
 $('#tsport').addEventListener('change', e => { if (e.target.name === 'tsport') { st.tsport = e.target.value; save(); if (T && T.gpx) gpxTour(T.r.geo, T.r.ele, T.name); } });
 $('#tvia').addEventListener('input', e => { const i = e.target.dataset.tv; if (i != null) { st.tvia[+i].q = e.target.value; save(); } });
 $('#tvia').addEventListener('change', e => { const i = e.target.dataset.tn; if (i != null) { st.tvia[+i].n = e.target.checked; save(); renderTourForm(); } });
@@ -2447,9 +2457,9 @@ $('#tfrm').addEventListener('submit', async e => {
     const el = await elevation(r.geo, r.dist, 300) || profFromEle(r.geo, r.ele, r.dist);
     const min = el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : r.dist / 1000 / tSpeed(s, 0) * 60;
     const t0 = Math.floor((new Date($('#twhen').value).getTime() || Date.now()) / 1000);
-    T = {s, sk:st.tsport, A, B, V, r, el, min:Math.round(min), t0, round:st.tround, name:st.tround ? `Rundtour ab ${A.name}` : `${A.name} → ${B.name}`, keepView};
+    T = {s, sk:st.tsport, A, B, V, r, el, min:Math.round(min), t0, round:st.tround, name:st.tround ? `Rundtour ab ${A.name}` : `${A.name} → ${B.name}`, keepView, home:st.toev && !st.tround && hav(A, B) > 1500};
     keepView = false;
-    prepTour(); prog(1); renderTour(); drawTour(); loadWeather(); loadPois();
+    prepTour(); prog(1); renderTour(); drawTour(); loadWeather(); loadPois(); loadHome();
     setBusy(false); status('');
   } catch(err) {
     keepView = false; setBusy(false);
@@ -2465,7 +2475,77 @@ function bars(rows, cats, fn) {
     <ul class="leg2">${L2.map(([n, c, m]) => `<li style="--c:${c}">${n}<span>${km(m)} km · ${Math.round(m / tot2 * 100)} %</span></li>`).join('')}</ul>`;
 }
 const hm = m => `${Math.floor(m / 60)}:${p2(m % 60)} h`;
-const tourLink = () => ({p:'t', f:st.tfrom, t:st.tto, r:st.tround, v:st.tvia, s:st.tsport, d:st.tdays});
+const tourLink = () => ({p:'t', f:st.tfrom, t:st.tto, r:st.tround, v:st.tvia, s:st.tsport, d:st.tdays, o:st.toev});
+/* Sonnenauf- und -untergang am Tag von ts (Sonnenstandsgleichung, auf 1–2 min genau); null bei Polartag/-nacht */
+function sunTimes(ts, lat, lon) {
+  const rd = Math.PI / 180, d0 = new Date(ts * 1000); d0.setHours(12, 0, 0, 0);
+  const J = d0.getTime() / 86400000 + 2440587.5, n = Math.round(J - 2451545.0009 + lon / 360), Jx = 2451545.0009 + n - lon / 360;
+  const M = (357.5291 + 0.98560028 * (Jx - 2451545)) % 360, C = 1.9148 * Math.sin(M * rd) + .02 * Math.sin(2 * M * rd) + .0003 * Math.sin(3 * M * rd);
+  const lam = (M + C + 180 + 102.9372) % 360, Jt = Jx + .0053 * Math.sin(M * rd) - .0069 * Math.sin(2 * lam * rd);
+  const dec = Math.asin(Math.sin(lam * rd) * Math.sin(23.4397 * rd));
+  const cw = (Math.sin(-.833 * rd) - Math.sin(lat * rd) * Math.sin(dec)) / (Math.cos(lat * rd) * Math.cos(dec));
+  if (!(cw >= -1 && cw <= 1)) return null;
+  const w = Math.acos(cw) / rd / 360, toTs = j => Math.round((j - 2440587.5) * 86400);
+  return {rise:toTs(Jt - w), set:toTs(Jt + w)};
+}
+/* Tageslicht: pro Tag Start am Startpunkt, Ankunft am Etappenende mit Sonnenauf- bzw. -untergang vergleichen */
+function daylightHtml() {
+  if (!T || T.gpx && !T.t0) return '';
+  const ref = T.days || [{m0:0, m1:T.r.dist, min:T.min}], out = []; let first = null;
+  ref.forEach((d, i) => {
+    const t0 = T.t0 + i * 86400, t1 = t0 + d.min * 60, p0 = T.at(d.m0), p1 = T.at(d.m1);
+    const s0 = sunTimes(t0, p0[0], p0[1]), s1 = sunTimes(t1, p1[0], p1[1]); if (!s0 || !s1) return;
+    if (!first) first = s1;
+    const tag = T.days ? `Tag ${i + 1}: ` : '';
+    if (t0 < s0.rise - 15 * 60) out.push(`${tag}Start ${fmt(t0)} vor Sonnenaufgang (${fmt(s0.rise)}) – Licht mitnehmen.`);
+    if (t1 > s1.set + 5 * 60) {
+      const late = Math.round((t1 - s1.set) / 60), lat2 = s1.set - d.min * 60;
+      out.push(`${tag}Ankunft ${fmt(t1)}, ${late >= 60 ? hm(late) : late + ' min'} nach Sonnenuntergang (${fmt(s1.set)}). ${lat2 > t0 - 86400 && new Date(lat2 * 1000).getDate() === new Date(t0 * 1000).getDate() && lat2 > s0.rise ? `Spätestens um ${fmt(lat2)} losfahren oder Licht mitnehmen.` : 'Licht mitnehmen oder die Tour kürzen.'}`);
+    }
+  });
+  if (!first) return '';
+  return `<p class="sunl">☀ Tageslicht ${fmt(first.rise)}–${fmt(first.set)} (am ${T.days ? 'ersten ' : ''}Etappenende)</p>${out.map(t => `<p class="sunl warn">⚠ ${esc(t)}</p>`).join('')}`;
+}
+/* Heimfahrt mit dem ÖV: vom Ziel zur nächsten Haltestelle (Bahnhof bevorzugt), Verbindungen zurück zum Start */
+function nearestStop(list, P) {
+  const l = list.map(x => ({...x, d:hav(P, x)})).filter(x => x.d < 15000).sort((a, b) => a.d - b.d);
+  if (!l.length) return null;
+  const tr = l.find(x => x.train);
+  return tr && tr.d < Math.min(8000, l[0].d + 2500) ? tr : l[0];
+}
+async function loadHome() {
+  if (!T || !T.home) return; const my = T, s = T.s;
+  const put = h => { if (my !== T) return; T.homeHtml = h; const box = $('#thome'); if (box) box.innerHTML = h; };
+  try {
+    const [lb, la] = await Promise.all([nearStations(T.B), nearStations(T.A)]);
+    const b = nearestStop(lb, T.B), a = nearestStop(la, T.A);
+    if (!b || !a) { put('<p class="hint">Keine Haltestelle nahe beim Ziel oder beim Start gefunden.</p>'); return; }
+    if (b.id === a.id) { put(`<p class="hint">Ziel und Start liegen bei derselben Haltestelle (${esc(b.name)}) – kein ÖV nötig.</p>`); return; }
+    const foot = FOOT(T.sk), v = tSpeed(s, 0), buf = foot ? 2 : 5;
+    const dB = hav(T.B, b) * 1.3, mB = Math.max(1, Math.round(dB / 1000 / v * 60)), dA = hav(a, T.A) * 1.3, mA = Math.max(1, Math.round(dA / 1000 / v * 60));
+    const tEnd = T.tEnd, ts = tEnd + (mB + buf) * 60;
+    const list = (await conns(b.id, a.id, ts, 4)).filter(c => c.dep >= ts - 60).slice(0, 3);
+    if (my !== T) return;
+    const how = foot ? 'zu Fuss' : 'mit dem Velo';
+    let h = `<p class="hint" style="margin:0 0 8px">Ankunft am Ziel ${fmt(tEnd)} · ${how} zu <b>${esc(b.name)}</b>: ${km(dB)} km, etwa ${mB} min${buf ? ` (+${buf} min ${foot ? 'Reserve' : 'Billett und Einladen'})` : ''}.</p>`;
+    if (!list.length) { put(h + `<p class="sunl warn">⚠ Keine Verbindung von ${esc(b.name)} nach ${esc(a.name)} gefunden.</p>`); return; }
+    const c0 = list[0], day = t => new Date(t * 1000).toDateString(), wd = t => ['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(t * 1000).getDay()];
+    const warn = [];
+    if (day(c0.dep) !== day(tEnd)) warn.push(`Am Ankunftstag fährt nach ${fmt(ts)} nichts mehr – erste Verbindung ${wd(c0.dep)} ${fmt(c0.dep)}. Früher losgehen oder eine Übernachtung einplanen.`);
+    else if ((c0.dep - ts) / 60 > 45) warn.push(`${Math.round((c0.dep - ts) / 60)} min Wartezeit bis zur nächsten Verbindung.`);
+    h += warn.map(t => `<p class="sunl warn">⚠ ${esc(t)}</p>`).join('');
+    h += `<div class="hcon">${list.map(c => {
+      const lab = c.secs.filter(x => x.type === 'oev').map(x => x.label).join(' › '), home = c.arr + mA * 60;
+      return `<div><b>${day(c.dep) !== day(tEnd) ? wd(c.dep) + ' ' : ''}${fmt(c.dep)} → ${fmt(c.arr)}</b><span>${esc(lab)} · ${c.transfers ? c.transfers + ' × umsteigen' : 'direkt'} · ${hm(Math.round((c.arr - c.dep) / 60))}</span><small>Zurück am Start etwa ${fmt(home)}</small></div>`;
+    }).join('')}</div>`;
+    h += `<p class="hint" style="margin:8px 0 0">Ab ${esc(a.name)} ${how} zum Start: ${km(dA)} km, etwa ${mA} min.${foot ? '' : ' Für das Velo im Zug braucht es ein Velobillett; in manchen Fernzügen ist im Sommer eine Reservation nötig.'} Wege zur Haltestelle als Luftlinie × 1.3 geschätzt. Fahrplan: transport.opendata.ch.</p>`;
+    put(h);
+    if (T.homeLg) tlayer.removeLayer(T.homeLg);
+    T.homeLg = L.layerGroup().addTo(tlayer);
+    L.polyline([[T.B.lat, T.B.lon], [b.lat, b.lon]], {color:'#111', weight:3, opacity:.7, dashArray:'2 8', interactive:false}).addTo(T.homeLg);
+    L.marker([b.lat, b.lon], {icon:pinIcon('🚆', '', MODES.oev.c), interactive:false}).bindTooltip(b.name).addTo(T.homeLg);
+  } catch(e) { console.warn('Heimfahrt', e); put('<p class="hint">Fahrplan gerade nicht erreichbar. Später nochmals planen.</p>'); }
+}
 function renderTour() {
   const {s, r, el, min, t0} = T;
   const maxZ = el ? Math.round(Math.max(...el.pz)) : null;
@@ -2481,6 +2561,8 @@ function renderTour() {
     <div><small>Abstieg</small><b>↓ ${el ? el.down : '–'} m</b></div>
     <div><small>Höchster Punkt</small><b>${maxZ != null ? maxZ + ' m' : '–'}</b></div>
   </div>
+  ${daylightHtml()}
+  ${T.home ? `<h3 class="sub-h">Heimfahrt mit ÖV</h3><div id="thome">${T.homeHtml || '<p class="hint">Suche Verbindungen zurück zum Start…</p>'}</div>` : ''}
   ${T.days ? `<h3 class="sub-h">Etappen</h3><div class="scroll"><table class="days"><thead><tr><th>Tag</th><th>bis</th><th class="n">km</th><th class="n">↑ m</th><th class="n">↓ m</th><th class="n">Zeit</th></tr></thead><tbody>${T.days.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.to)}</td><td class="n">${km(d.m1 - d.m0)}</td><td class="n">${d.u ?? '–'}</td><td class="n">${d.d ?? '–'}</td><td class="n">${hm(d.min)}</td></tr>`).join('')}</tbody></table></div>` : ''}
   <h3 class="sub-h">Steilstellen</h3>${steepHtml()}
   <h3 class="sub-h">Wetter unterwegs</h3><div id="twx" class="wx"><p class="hint">Lade Vorhersage…</p></div>
@@ -2526,6 +2608,8 @@ function prepTour() {
     return {m0, m1, u, d, min:Math.round(tAt(m1) - tAt(m0)), to:i === ed.length - 2 ? (T.round ? T.A.name : T.B.name) : (night ? night.name : `bei km ${Math.round(m1 / 1000)}`)};
   }) : null;
   steepParts(); T.diff = difficulty();
+  const lastD = T.days ? T.days[T.days.length - 1] : null;
+  T.tEnd = lastD ? T.t0 + (T.days.length - 1) * 86400 + lastD.min * 60 : T.t0 + T.min * 60;
 }
 /* Ziehbare Punkte */
 const pinIcon = (txt, cls, c) => L.divIcon({className:'', iconSize:[28, 28], iconAnchor:[14, 14], html:`<div class="pin ${cls}" style="--c:${c}">${txt}</div>`});
@@ -2923,6 +3007,23 @@ const RGC = ['#2563eb', '#db2777', '#d97706'];
 const RICHT = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'];
 const destPt = (P, deg, m) => { const r = deg * Math.PI / 180; return {lat:P.lat + Math.cos(r) * m / 111320, lon:P.lon + Math.sin(r) * m / (111320 * Math.cos(P.lat * Math.PI / 180))}; };
 let RG = null;
+/* Form einer Schlaufe: Anteil der Strecke, die ein zweites Mal befahren wird (Raster etwa 40 m, erst nach 400 m
+   gilt ein Feld als «schon befahren»), Rundheit 4π·Fläche/Umfang² (Kreis 1, Hin und zurück 0) und die befahrenen Felder */
+function loopShape(geo) {
+  const o = geo[0], kx = Math.cos(o[0] * Math.PI / 180), first = new Map();
+  let tot = 0, dup = 0, area = 0, px = 0, py = 0;
+  for (let i = 1; i < geo.length; i++) {
+    const a = geo[i-1], b = geo[i], d = hav({lat:a[0], lon:a[1]}, {lat:b[0], lon:b[1]});
+    const key = Math.round((a[0] + b[0]) / 2 / .00036) + ':' + Math.round((a[1] + b[1]) / 2 * kx / .00036);
+    const f = first.get(key);
+    if (f === undefined) first.set(key, tot); else if (tot - f > 400) dup += d;
+    tot += d;
+    const x = (b[1] - o[1]) * kx * 111320, y = (b[0] - o[0]) * 111320;
+    area += px * y - x * py; px = x; py = y;
+  }
+  return {dup:tot ? dup / tot : 0, round:tot ? Math.min(1, 4 * Math.PI * Math.abs(area / 2) / (tot * tot)) : 0, cells:new Set(first.keys())};
+}
+const overlap = (a, b) => { let n = 0; for (const k of a) if (b.has(k)) n++; return n / (Math.min(a.size, b.size) || 1); };
 document.querySelector('#rgunit').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; st.rg.u = b.dataset.u; if (st.rg.u === 'h' && st.rg.len > 12) st.rg.len = 3; if (st.rg.u === 'km' && st.rg.len < 5) st.rg.len = 40; save(); renderTourForm(); });
 $('#rglen').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) { st.rg.len = v; save(); } });
 $('#rggo').addEventListener('click', async () => {
@@ -2934,25 +3035,36 @@ $('#rggo').addEventListener('click', async () => {
     status('Suche Start…'); prog(.05);
     const A = await geocode(st.tfrom);
     const D = Math.max(2000, Math.min(250000, st.rg.u === 'h' ? st.rg.len * tSpeed(s, 0) * 1000 * .8 : st.rg.len * 1000));
-    const base = Math.floor(Math.random() * 8) * 45, res = [];
-    for (let k = 0; k < 3; k++) {
-      const th = (base + k * 120) % 360; let R = D / (2 * Math.PI) / 1.15, best = null;
-      for (let t = 0; t < 2; t++) {
-        status(`Vorschlag ${k + 1} von 3 (Richtung ${RICHT[Math.round(th / 45) % 8]})…`); prog(.1 + (k * 2 + t) / 6 * .8);
+    // sechs Richtungen (60° auseinander), je bis zu drei Versuche, bis die Länge auf ±6 % stimmt; drei gleichzeitig
+    const base = Math.floor(Math.random() * 6) * 10, N = 6, cands = []; let calls = 0;
+    status('Rechne 6 Richtungen…'); prog(.08);
+    await pool(Array.from({length:N}, (_, k) => async () => {
+      const th = (base + k * 60) % 360; let R = D / (2 * Math.PI) / 1.15, best = null;
+      for (let t = 0; t < 3; t++) {
         const C = destPt(A, th, R), via = [270, 0, 90].map(a => destPt(C, (th + 180 + a + 180) % 360, R));
-        const pts = [A, ...via, A];
-        const r = await brouterTour(pts, s) || await valhallaTour(pts, s);
+        const r = await brouterTour([A, ...via, A], s) || await valhallaTour([A, ...via, A], s);
+        calls++; prog(.08 + Math.min(.8, calls / (N * 2) * .8));
         if (!r) break;
-        best = {r, via, th};
-        const f = D / r.dist; if (Math.abs(1 - f) < .15) break; R *= Math.max(.4, Math.min(2.2, f));
+        const err = r.dist / D - 1;
+        if (!best || Math.abs(err) < Math.abs(best.err)) best = {r, via, th, err};
+        if (Math.abs(err) < .06) break;
+        R *= Math.max(.4, Math.min(2.2, 1 / (1 + err)));
       }
-      if (best) {
-        const el = profFromEle(best.r.geo, best.r.ele, best.r.dist) || await elevation(best.r.geo, best.r.dist, 150);
-        best.el = el; best.min = Math.round(el ? el.segs.reduce((a, x) => a + x.d / 1000 / tSpeed(s, x.g) * 60, 0) : best.r.dist / 1000 / tSpeed(s, 0) * 60);
-        res.push(best);
-      }
-    }
-    if (!res.length) throw new Error('Keine Rundtour gefunden – die Routing-Dienste antworten gerade nicht. Später nochmals versuchen.');
+      if (best) { Object.assign(best, loopShape(best.r.geo)); cands.push(best); }
+    }), 3);
+    if (!cands.length) throw new Error('Keine Rundtour gefunden – die Routing-Dienste antworten gerade nicht. Später nochmals versuchen.');
+    // bewerten: Länge daneben, doppelt befahren, wenig rund; dann die drei besten, die sich deutlich unterscheiden
+    cands.forEach(x => { x.score = Math.abs(x.err) * 5 + x.dup * 3 - x.round * .6; });
+    cands.sort((a, b) => a.score - b.score);
+    const angle = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+    const res = [];
+    for (const x of cands) if (res.length < 3 && res.every(y => angle(x.th, y.th) >= 90 && overlap(x.cells, y.cells) < .5)) res.push(x);
+    for (const x of cands) if (res.length < 3 && !res.includes(x)) res.push(x);
+    status('Hole Höhenprofile…'); prog(.9);
+    await Promise.all(res.map(async x => {
+      const el = profFromEle(x.r.geo, x.r.ele, x.r.dist) || await elevation(x.r.geo, x.r.dist, 150);
+      x.el = el; x.min = Math.round(el ? el.segs.reduce((a, y) => a + y.d / 1000 / tSpeed(s, y.g) * 60, 0) : x.r.dist / 1000 / tSpeed(s, 0) * 60);
+    }));
     T = null; RG = {A, s, res, sel:0};
     prog(1); setBusy(false); status(''); renderRG();
   } catch(err) { setBusy(false); console.error(err); status(errText(err, 'den Routing-Diensten'), true); }
@@ -2967,7 +3079,7 @@ function renderRG() {
   map.fitBounds(L.latLngBounds(res.flatMap(x => x.r.geo)), {padding:[30, 30]});
   $('#tout').innerHTML = `<div class="ttl"><span class="pill" style="--c:${s.c}">${s.n}</span><b>Rundtour-Vorschläge ab ${esc(A.name)}</b></div>
     <p class="hint">Etwa ${st.rg.len} ${st.rg.u === 'h' ? 'Stunden' : 'km'}. Antippen zeigt den Vorschlag auf der Karte, «Übernehmen» plant ihn mit allen Angaben (Profil, Wetter, Highlights).</p>
-    <div class="rgl">${res.map((x, i) => `<div class="rgc${i === RG.sel ? ' on' : ''}" data-rg="${i}" style="--c:${RGC[i]}"><i></i><div><b>Vorschlag ${i + 1} · Richtung ${RICHT[Math.round(x.th / 45) % 8]}</b><small>${km(x.r.dist)} km · ${hm(x.min)} · ↑ ${x.el ? x.el.up : '–'} m</small></div><button type="button" class="filebtn" data-rgtake="${i}">Übernehmen</button></div>`).join('')}</div>
+    <div class="rgl">${res.map((x, i) => `<div class="rgc${i === RG.sel ? ' on' : ''}" data-rg="${i}" style="--c:${RGC[i]}"><i></i><div><b>Vorschlag ${i + 1} · Richtung ${RICHT[Math.round(x.th / 45) % 8]}</b><small>${km(x.r.dist)} km · ${hm(x.min)} · ↑ ${x.el ? x.el.up : '–'} m${Math.abs(x.err) >= .08 ? ` · ${Math.round(Math.abs(x.err) * 100)} % ${x.err > 0 ? 'länger' : 'kürzer'} als gewünscht` : ''}${x.dup >= .1 ? ` · ${Math.round(x.dup * 100)} % doppelt befahren` : ''}</small></div><button type="button" class="filebtn" data-rgtake="${i}">Übernehmen</button></div>`).join('')}</div>
     <div class="acts" style="margin-top:10px"><button type="button" id="rgagain">Andere Vorschläge</button></div>`;
 }
 $('#tout').addEventListener('click', e => {
@@ -3102,6 +3214,7 @@ function applyLink(o) {
   } else if (o.p === 't') {
     Object.assign(st, {tfrom:o.f || '', tto:o.t || '', tround:o.r !== false, tvia:(o.v || []).map(x => typeof x === 'string' ? {q:x, n:false} : x), tsport:SPORTS[o.s] ? o.s : 'velo'});
     if (o.d) st.tdays = Object.assign({on:false, km:60}, o.d);
+    st.toev = !!o.o;
     save(); renderTourForm(); tsInit(); go('touren'); $('#tfrm').requestSubmit();
   } else {
     Object.assign(st, {from:o.f || '', to:o.t || '', mid:(o.m || []).map(x => typeof x === 'string' ? {q:x, t:'halt', stay:0} : x), legs:o.l || ['velo'], tab:o.tab || 'man'});
